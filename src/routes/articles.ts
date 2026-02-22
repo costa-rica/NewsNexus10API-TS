@@ -1,5 +1,7 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+
+const router = express.Router();
 const {
   Article,
   State,
@@ -35,7 +37,7 @@ const logger = require("../modules/logger");
 
 // NOTE: ---- > will need to refactor because sqlQueryArticles is changed
 // 🔹 POST /articles: filtered list of articles
-router.post("/", authenticateToken, async (req, res) => {
+router.post("/", authenticateToken, async (req: Request, res: Response) => {
   logger.info("- POST /articles");
 
   const {
@@ -186,7 +188,7 @@ router.post("/", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /articles/approved
-router.get("/approved", authenticateToken, async (req, res) => {
+router.get("/approved", authenticateToken, async (req: Request, res: Response) => {
   logger.info("- GET /articles/approved");
   const startTime = Date.now();
   const articlesArray =
@@ -236,7 +238,7 @@ router.get("/approved", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /articles/update-approved
-router.post("/update-approved", authenticateToken, async (req, res) => {
+router.post("/update-approved", authenticateToken, async (req: Request, res: Response) => {
   const { articleId, contentToUpdate } = req.body;
   logger.info(`articleId: ${articleId}`);
   logger.info(`contentToUpdate: ${contentToUpdate}`);
@@ -268,7 +270,7 @@ router.post("/update-approved", authenticateToken, async (req, res) => {
 router.post(
   "/update-approved-all/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     const { articleId } = req.params;
     const {
       newPublicationName,
@@ -284,7 +286,7 @@ router.post(
 
     try {
       // Step 1: Update Articles table
-      const articleUpdateFields = {};
+      const articleUpdateFields: Record<string, unknown> = {};
       if (newPublicationName !== null && newPublicationName !== undefined) {
         articleUpdateFields.publicationName = newPublicationName;
       }
@@ -317,7 +319,7 @@ router.post(
       });
 
       if (articleApprovedRecord) {
-        const approvedUpdateFields = {};
+        const approvedUpdateFields: Record<string, unknown> = {};
         if (newTitle !== null && newTitle !== undefined) {
           approvedUpdateFields.headlineForPdfReport = newTitle;
         }
@@ -387,7 +389,7 @@ router.post(
         status: `articleId ${articleId} updated successfully`,
         article: updatedArticle,
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.error(`❌ Error updating articleId ${articleId}:`, error.message);
       res.status(500).json({
         result: false,
@@ -402,7 +404,7 @@ router.post(
 router.post(
   "/user-toggle-is-not-relevant/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     const { articleId } = req.params;
     const user = req.user;
     const existingRecord = await ArticleIsRelevant.findOne({
@@ -430,7 +432,7 @@ router.post(
 );
 
 // 🔹 GET /articles/get-approved/:articleId
-router.get("/get-approved/:articleId", authenticateToken, async (req, res) => {
+router.get("/get-approved/:articleId", authenticateToken, async (req: Request, res: Response) => {
   const { articleId } = req.params;
   const articleApproved = await ArticleApproved.findOne({
     where: { articleId },
@@ -470,7 +472,7 @@ router.get("/get-approved/:articleId", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /articles/approve/:articleId
-router.post("/approve/:articleId", authenticateToken, async (req, res) => {
+router.post("/approve/:articleId", authenticateToken, async (req: Request, res: Response) => {
   const { articleId } = req.params;
   const {
     // isApproved,
@@ -542,7 +544,7 @@ router.post("/approve/:articleId", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /articles/summary-statistics
-router.get("/summary-statistics", authenticateToken, async (req, res) => {
+router.get("/summary-statistics", authenticateToken, async (_req: Request, res: Response) => {
   // Article count AND Article count since last Thursday at 20h
   const articlesArray = await sqlQueryArticles({});
   let articlesCount = articlesArray.length;
@@ -603,7 +605,7 @@ router.get("/summary-statistics", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /articles/add-article
-router.post("/add-article", authenticateToken, async (req, res) => {
+router.post("/add-article", authenticateToken, async (req: Request, res: Response) => {
   const {
     publicationName,
     author,
@@ -671,7 +673,7 @@ router.post("/add-article", authenticateToken, async (req, res) => {
 });
 
 // 🔹 DELETE /articles/:articleId - Delete Article
-router.delete("/:articleId", authenticateToken, async (req, res) => {
+router.delete("/:articleId", authenticateToken, async (req: Request, res: Response) => {
   const { articleId } = req.params;
   await Article.destroy({
     where: { id: articleId },
@@ -695,7 +697,7 @@ router.delete("/:articleId", authenticateToken, async (req, res) => {
 router.post(
   "/is-being-reviewed/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     const { articleId } = req.params;
     const { isBeingReviewed } = req.body;
     const user = req.user;
@@ -725,7 +727,7 @@ router.post(
   }
 );
 // 🔹 POST /articles/with-ratings - Get articles with ratings
-router.post("/with-ratings", authenticateToken, async (req, res) => {
+router.post("/with-ratings", authenticateToken, async (req: Request, res: Response) => {
   logger.info("- POST /articles/with-ratings");
   const startTime = Date.now();
   const {
@@ -747,7 +749,7 @@ router.post("/with-ratings", authenticateToken, async (req, res) => {
 
   // try {
   // 🔹 Step 1: Get full list of articles as base array
-  const whereClause = {};
+  const whereClause: Record<string, unknown> = {};
   if (returnOnlyThisPublishedDateOrAfter) {
     whereClause.publishedDate = {
       [require("sequelize").Op.gte]: new Date(
@@ -935,7 +937,7 @@ router.post("/with-ratings", authenticateToken, async (req, res) => {
 router.post(
   "/table-approved-by-request",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info("- POST /articles/table-approved-by-request");
     let { dateRequestsLimit } = req.body;
     if (!dateRequestsLimit) {
@@ -995,8 +997,8 @@ router.post(
 );
 
 // GET /articles/test
-router.get("/test-sql", authenticateToken, async (req, res) => {
-  const articlesArray = await sqlQueryArticlesForWithRatingsRouteNoAi();
+router.get("/test-sql", authenticateToken, async (_req: Request, res: Response) => {
+  const articlesArray = await sqlQueryArticlesForWithRatingsRoute(null, null);
   const articleIdArray = articlesArray.map((article) => article.id);
 
   // AI 01 : NewsNexusSemanticScorer02
@@ -1034,15 +1036,16 @@ router.get("/test-sql", authenticateToken, async (req, res) => {
 router.get(
   "/article-details/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info("- in GET /articles/article-details/:articleId");
 
     try {
       const { articleId } = req.params;
-      logger.info(`articleId: ${articleId}`);
+      const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
+      logger.info(`articleId: ${normalizedArticleId}`);
 
       // Validate articleId is a number
-      if (!articleId || isNaN(parseInt(articleId))) {
+      if (!normalizedArticleId || isNaN(parseInt(normalizedArticleId, 10))) {
         return res.status(400).json({
           error: {
             code: "VALIDATION_ERROR",
@@ -1054,7 +1057,7 @@ router.get(
       }
 
       // Query database for article details
-      const rawResults = await sqlQueryArticleDetails(parseInt(articleId));
+      const rawResults = await sqlQueryArticleDetails(parseInt(normalizedArticleId, 10));
 
       // Format results using helper function
       const articleDetails = formatArticleDetails(rawResults);
@@ -1065,17 +1068,17 @@ router.get(
           error: {
             code: "NOT_FOUND",
             message: "Article not found",
-            details: `No article exists with ID ${articleId}`,
+            details: `No article exists with ID ${normalizedArticleId}`,
             status: 404,
           },
         });
       }
 
-      logger.info(`Successfully retrieved article details for ID ${articleId}`);
+      logger.info(`Successfully retrieved article details for ID ${normalizedArticleId}`);
 
       // Return successful response
       res.status(200).json(articleDetails);
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error in GET /articles/article-details/:articleId:", error);
       res.status(500).json({
         error: {
@@ -1090,4 +1093,4 @@ router.get(
   }
 );
 
-module.exports = router;
+export = router;

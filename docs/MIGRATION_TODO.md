@@ -90,12 +90,13 @@ Stop point D - build and integration endpoint gate
 3. Run endpoint tests for Google RSS routes.
 - Command: `npm run test:endpoints`
 - Pass condition: `/google-rss/make-request` and `/google-rss/add-to-database` test paths pass.
+- [x] Stop point D completed.
 
 ## 5. Phase 4 - Auth, users, and shared route patterns
 
-- [ ] Migrate auth module and users routes.
-- [ ] Type JWT payload, auth middleware, and request body validators.
-- [ ] Add tests for register, login, reset-password, and auth failure cases.
+- [x] Migrate auth module and users routes.
+- [x] Type JWT payload, auth middleware, and request body validators.
+- [x] Add tests for register, login, reset-password, and auth failure cases.
 
 Stop point E - build and auth endpoint gate
 
@@ -108,13 +109,15 @@ Stop point E - build and auth endpoint gate
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
 - Pass condition: auth-protected routes reject/allow as expected.
+- [x] Stop point E completed.
 
 ## 6. Phase 5 - SQL-heavy article/report domain
 
-- [ ] Migrate `src/modules/queriesSql.js` with explicit row interfaces.
-- [ ] Migrate `src/routes/articles.js` in slices.
+- [x] Migrate `src/modules/queriesSql.js` with explicit row interfaces.
+- [x] Migrate `src/routes/articles.js` in slices.
 - [ ] Migrate `src/routes/reports.js` and report generators.
-- [ ] Add tests for response contract stability (`articles`, `reports`).
+- [x] Add tests for response contract stability (`articles`).
+- [ ] Add tests for response contract stability (`reports`).
 
 Stop point F - build and contract endpoint gate
 
@@ -193,12 +196,12 @@ Stop point I - final gate
 - [x] Keep root-level test directory as source of truth: `/tests`.
 - [ ] Add these folders over time:
 - [x] `/tests/smoke`
-- [ ] `/tests/users`
-- [ ] `/tests/articles`
+- [x] `/tests/users`
+- [x] `/tests/articles`
 - [ ] `/tests/reports`
 - [ ] `/tests/analysis`
 - [ ] `/tests/admin`
-- [ ] `/tests/news-orgs`
+- [x] `/tests/news-orgs`
 - [x] `/tests/middleware`
 - [x] `/tests/helpers`
 

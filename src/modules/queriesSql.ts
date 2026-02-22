@@ -1,7 +1,27 @@
-const { sequelize } = require("newsnexus10db");
-const logger = require("./logger");
+import { sequelize } from 'newsnexus10db';
+import logger from './logger';
+import { QueryTypes } from 'sequelize';
 
-async function sqlQueryArticlesSummaryStatistics() {
+const sequelizeAny = sequelize as any;
+
+type SqlQueryReplacements = Record<string, string | number | boolean | Date>;
+type SqlQueryRow = Record<string, any>;
+
+type RequestsFromApiQueryOptions = {
+  dateLimitOnRequestMade?: string | Date;
+  includeIsFromAutomation?: boolean;
+};
+
+type ArticlesQueryOptions = {
+  publishedDate?: string | Date;
+  createdAt?: string | Date;
+};
+
+type ArticlesOldQueryOptions = {
+  publishedDate?: string | Date;
+};
+
+async function sqlQueryArticlesSummaryStatistics(): Promise<SqlQueryRow[]> {
   // ------ NOTE -----------------------------------
   //  const articlesArray = await Article.findAll({
   //   include: [
@@ -35,14 +55,14 @@ async function sqlQueryArticlesSummaryStatistics() {
   LEFT JOIN "ArticleReportContracts" arc ON arc."articleId" = a.id;
 `;
 
-  const results = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const results = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-async function sqlQueryArticlesApproved() {
+async function sqlQueryArticlesApproved(): Promise<SqlQueryRow[]> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -58,9 +78,9 @@ async function sqlQueryArticlesApproved() {
     ORDER BY a.id;
   `;
 
-  const results = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const results = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
@@ -68,7 +88,7 @@ async function sqlQueryArticlesApproved() {
 async function sqlQueryRequestsFromApi({
   dateLimitOnRequestMade,
   includeIsFromAutomation,
-}) {
+}: RequestsFromApiQueryOptions): Promise<SqlQueryRow[]> {
   // ------ NOTE -----------------------------------
   // const newsApiRequestsArray = await NewsApiRequest.findAll({
   //   where: whereClause,
@@ -87,7 +107,7 @@ async function sqlQueryRequestsFromApi({
   //   ],
   // });
   // -----------------------------------------
-  const replacements = {};
+  const replacements: SqlQueryReplacements = {};
   const whereClauses = [];
 
   if (dateLimitOnRequestMade) {
@@ -125,15 +145,17 @@ async function sqlQueryRequestsFromApi({
     ORDER BY nar."createdAt" DESC;
   `;
 
-  const results = await sequelize.query(sql, {
+  const results = (await sequelizeAny.query(sql, {
     replacements,
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-async function sqlQueryArticlesOld({ publishedDate }) {
+async function sqlQueryArticlesOld({
+  publishedDate,
+}: ArticlesOldQueryOptions): Promise<SqlQueryRow[]> {
   // ------ NOTE -----------------------------------
   // const articlesArray = await Article.findAll({
   //   where: whereClause,
@@ -154,7 +176,7 @@ async function sqlQueryArticlesOld({ publishedDate }) {
   //   ],
   // });
   // -----------------------------------------
-  const replacements = {};
+  const replacements: SqlQueryReplacements = {};
   const whereClauses = [];
 
   if (publishedDate) {
@@ -189,17 +211,20 @@ async function sqlQueryArticlesOld({ publishedDate }) {
       ORDER BY a.id;
     `;
 
-  const results = await sequelize.query(sql, {
+  const results = (await sequelizeAny.query(sql, {
     replacements,
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
 // --- New method of creating SQL query functions
-async function sqlQueryArticles({ publishedDate, createdAt }) {
-  const replacements = {};
+async function sqlQueryArticles({
+  publishedDate,
+  createdAt,
+}: ArticlesQueryOptions): Promise<SqlQueryRow[]> {
+  const replacements: SqlQueryReplacements = {};
   const whereClauses = [];
 
   if (publishedDate) {
@@ -232,15 +257,15 @@ async function sqlQueryArticles({ publishedDate, createdAt }) {
       ORDER BY a.id;
     `;
 
-  const results = await sequelize.query(sql, {
+  const results = (await sequelizeAny.query(sql, {
     replacements,
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-async function sqlQueryArticlesWithStates() {
+async function sqlQueryArticlesWithStates(): Promise<SqlQueryRow[]> {
   const sql = `
       SELECT
         a.id AS "articleId",
@@ -257,14 +282,16 @@ async function sqlQueryArticlesWithStates() {
       ORDER BY a.id;
     `;
 
-  const results = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const results = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-async function sqlQueryArticlesWithStatesApprovedReportContract() {
+async function sqlQueryArticlesWithStatesApprovedReportContract(): Promise<
+  SqlQueryRow[]
+> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -305,11 +332,11 @@ async function sqlQueryArticlesWithStatesApprovedReportContract() {
     ORDER BY a.id;
   `;
 
-  const flatResults = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const flatResults = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
-  const articlesMap = new Map();
+  const articlesMap = new Map<number, any>();
 
   for (const row of flatResults) {
     const {
@@ -343,7 +370,7 @@ async function sqlQueryArticlesWithStatesApprovedReportContract() {
       articleReferenceNumberInReport,
       articleAcceptedByCpsc,
       articleRejectionReason,
-    } = row;
+    } = row as any;
 
     if (!articlesMap.has(articleId)) {
       articlesMap.set(articleId, {
@@ -416,8 +443,8 @@ async function sqlQueryArticlesWithStatesApprovedReportContract() {
 async function sqlQueryArticlesForWithRatingsRoute(
   returnOnlyThisCreatedAtDateOrAfter,
   returnOnlyThisPublishedDateOrAfter
-) {
-  const replacements = {};
+): Promise<SqlQueryRow[]> {
+  const replacements: SqlQueryReplacements = {};
   const whereClauses = [];
 
   if (returnOnlyThisCreatedAtDateOrAfter) {
@@ -505,12 +532,12 @@ async function sqlQueryArticlesForWithRatingsRoute(
     ORDER BY a.id;
   `;
 
-  const rawResults = await sequelize.query(sql, {
+  const rawResults = (await sequelizeAny.query(sql, {
     replacements,
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
-  const articleMap = {};
+  const articleMap: Record<string, any> = {};
 
   for (const row of rawResults) {
     const {
@@ -551,7 +578,7 @@ async function sqlQueryArticlesForWithRatingsRoute(
       "StateAssignment.reasoning": saReasoning,
       "StateAssignment.stateId": saStateId,
       "StateAssignment.stateName": saStateName,
-    } = row;
+    } = row as any;
 
     if (!articleMap[id]) {
       articleMap[id] = {
@@ -639,14 +666,14 @@ async function sqlQueryArticlesForWithRatingsRoute(
     }
   }
 
-  const results = Object.values(articleMap);
+  const results = Object.values(articleMap) as SqlQueryRow[];
   return results;
 }
 
 async function sqlQueryArticlesAndAiScores(
-  articlesIdArray,
-  entityWhoCategorizedArticleId
-) {
+  articlesIdArray: Array<number | string>,
+  entityWhoCategorizedArticleId: number | string
+): Promise<SqlQueryRow[]> {
   const whereClause = `WHERE aewcac."articleId" IN (${articlesIdArray.join(
     ","
   )}) AND aewcac."entityWhoCategorizesId" = ${entityWhoCategorizedArticleId}`;
@@ -666,15 +693,15 @@ async function sqlQueryArticlesAndAiScores(
     ORDER BY aewcac.id;
   `;
 
-  const rawResults = await sequelize.query(sql, {
+  const rawResults = (await sequelizeAny.query(sql, {
     // replacements,
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return rawResults;
 }
 
-async function sqlQueryArticlesReport() {
+async function sqlQueryArticlesReport(): Promise<SqlQueryRow[]> {
   const sql = `
   SELECT
     a.id AS "articleId",
@@ -699,14 +726,14 @@ async function sqlQueryArticlesReport() {
   ORDER BY a.id;
 `;
 
-  const flatResults = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const flatResults = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return flatResults;
 }
 
-async function sqlQueryArticlesIsRelevant() {
+async function sqlQueryArticlesIsRelevant(): Promise<SqlQueryRow[]> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -721,14 +748,16 @@ async function sqlQueryArticlesIsRelevant() {
     ORDER BY a.id;
   `;
 
-  const flatResults = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
-  });
+  const flatResults = (await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return flatResults;
 }
 
-async function sqlQueryArticlesApprovedForComponent(userId) {
+async function sqlQueryArticlesApprovedForComponent(
+  userId: number | string
+): Promise<SqlQueryRow[]> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -749,15 +778,17 @@ async function sqlQueryArticlesApprovedForComponent(userId) {
     ORDER BY aa."updatedAt" DESC;
   `;
 
-  const results = await sequelize.query(sql, {
+  const results = (await sequelizeAny.query(sql, {
     replacements: { userId },
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-async function sqlQueryArticleDetails(articleId) {
+async function sqlQueryArticleDetails(
+  articleId: number | string
+): Promise<SqlQueryRow[]> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -781,21 +812,20 @@ async function sqlQueryArticleDetails(articleId) {
     WHERE a.id = :articleId;
   `;
 
-  const results = await sequelize.query(sql, {
+  const results = (await sequelizeAny.query(sql, {
     replacements: { articleId },
-    type: sequelize.QueryTypes.SELECT,
-  });
+    type: QueryTypes.SELECT,
+  })) as SqlQueryRow[];
 
   return results;
 }
 
-module.exports = {
+export {
   sqlQueryArticles,
   sqlQueryArticlesOld,
   sqlQueryArticlesSummaryStatistics,
   sqlQueryArticlesApproved,
   sqlQueryRequestsFromApi,
-  sqlQueryArticles,
   sqlQueryArticlesWithStatesApprovedReportContract,
   sqlQueryArticlesForWithRatingsRoute,
   sqlQueryArticlesWithStates,
