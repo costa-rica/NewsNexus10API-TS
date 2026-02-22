@@ -3,6 +3,10 @@ import type { Request, Response } from 'express';
 import axios from 'axios';
 import fs from 'fs/promises';
 import path from 'path';
+import {
+  toAiContractValueFields,
+  validateDynamicLlmAnalysis,
+} from '../../modules/analysis/llmPayload';
 
 const router = express.Router();
 const {
@@ -91,7 +95,17 @@ async function saveResponseToDatabase(
     throw new Error(`Failed to parse AI response as JSON: ${error.message}`);
   }
 
-  logger.info("Parsed AI content:", parsedContent);
+  const payloadValidation = validateDynamicLlmAnalysis(parsedContent);
+  if (!payloadValidation.isValid) {
+    const errorMessage =
+      'error' in payloadValidation
+        ? payloadValidation.error
+        : 'llmAnalysis payload is invalid';
+    throw new Error(`Invalid AI response payload: ${errorMessage}`);
+  }
+
+  const normalizedPayload = payloadValidation.value;
+  logger.info("Parsed AI content:", normalizedPayload);
 
   // Step 3: Delete existing records with same articleId + entityWhoCategorizesId
   const deletedCount =
@@ -108,29 +122,16 @@ async function saveResponseToDatabase(
 
   // Step 4: Create new records for each key-value pair
   const recordsToCreate = [];
-  for (const [key, value] of Object.entries(parsedContent)) {
-    const record: Record<string, any> = {
+  for (const [key, value] of Object.entries(normalizedPayload)) {
+    const valueFields = toAiContractValueFields(value);
+    recordsToCreate.push({
       articleId: parseInt(articleId),
       entityWhoCategorizesId: entityWhoCategorizesId,
-      key: key,
-      valueString: null,
-      valueNumber: null,
-      valueBoolean: null,
-    };
-
-    // Determine type and populate appropriate field
-    if (typeof value === "boolean") {
-      record.valueBoolean = value;
-    } else if (typeof value === "number") {
-      record.valueNumber = value;
-    } else if (typeof value === "string") {
-      record.valueString = value;
-    } else {
-      // For complex types, stringify them
-      record.valueString = JSON.stringify(value);
-    }
-
-    recordsToCreate.push(record);
+      key,
+      valueString: valueFields.valueString,
+      valueNumber: valueFields.valueNumber,
+      valueBoolean: valueFields.valueBoolean,
+    });
   }
 
   // Step 4b: Add scrapingStatus record

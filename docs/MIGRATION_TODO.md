@@ -135,8 +135,8 @@ Stop point F - build and contract endpoint gate
 ## 7. Phase 6 - Analysis and LLM routes
 
 - [x] Migrate `analysis/llm01`, `analysis/llm02`, `analysis/llm04`, `analysis/state-assigner`, and `analysis/deduper` routes.
-- [ ] Introduce runtime validation for dynamic LLM payloads.
-- [ ] Type AI key-value mapping logic into discriminated unions.
+- [x] Introduce runtime validation for dynamic LLM payloads.
+- [x] Type AI key-value mapping logic into discriminated unions.
 - [x] Add tests for success and failure payload paths.
 
 Stop point G - build and analysis endpoint gate
@@ -150,6 +150,7 @@ Stop point G - build and analysis endpoint gate
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
 - Pass condition: analysis endpoints pass smoke and error-path checks.
+- [x] Stop point G completed.
 
 ## 8. Phase 7 - Admin DB and generic table operations (last)
 

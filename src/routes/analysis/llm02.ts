@@ -1,6 +1,10 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import { QueryTypes } from 'sequelize';
+import {
+  toAiContractValueFields,
+  validateDynamicLlmAnalysis,
+} from '../../modules/analysis/llmPayload';
 
 const router = express.Router();
 const {
@@ -163,6 +167,19 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
       `Processing articleId: ${articleId}, isApproved: ${isApproved}`
     );
 
+    const llmValidation = validateDynamicLlmAnalysis(llmAnalysis);
+    if (!llmValidation.isValid) {
+      const errorMessage =
+        'error' in llmValidation
+          ? llmValidation.error
+          : 'llmAnalysis payload is invalid';
+      return res.status(400).json({
+        result: false,
+        message: errorMessage,
+      });
+    }
+    const normalizedLlmAnalysis = llmValidation.value;
+
     // Step 1: Check if article already exists in ArticleApproveds
     const existingApproval = await ArticleApproved.findOne({
       where: { articleId },
@@ -251,7 +268,7 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
     const recordsToCreate = [];
 
     // Check if this is a failed LLM response
-    if (llmAnalysis.llmResponse === "failed") {
+    if (normalizedLlmAnalysis.llmResponse === "failed") {
       // Failed case: only create llmResponse and llmName rows
       recordsToCreate.push({
         articleId: parseInt(articleId),
@@ -262,12 +279,12 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
         valueBoolean: null,
       });
 
-      if (llmAnalysis.llmName) {
+      if (normalizedLlmAnalysis.llmName) {
         recordsToCreate.push({
           articleId: parseInt(articleId),
           entityWhoCategorizesId: entityWhoCategorizesId,
           key: "llmName",
-          valueString: llmAnalysis.llmName,
+          valueString: normalizedLlmAnalysis.llmName,
           valueNumber: null,
           valueBoolean: null,
         });
@@ -285,42 +302,31 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
       });
 
       // Add llmName
-      if (llmAnalysis.llmName) {
+      if (normalizedLlmAnalysis.llmName) {
         recordsToCreate.push({
           articleId: parseInt(articleId),
           entityWhoCategorizesId: entityWhoCategorizesId,
           key: "llmName",
-          valueString: llmAnalysis.llmName,
+          valueString: normalizedLlmAnalysis.llmName,
           valueNumber: null,
           valueBoolean: null,
         });
       }
 
       // Process each field in llmAnalysis
-      for (const [key, value] of Object.entries(llmAnalysis)) {
-        // Skip llmName as we already added it
-        if (key === "llmName") continue;
+      for (const [key, value] of Object.entries(normalizedLlmAnalysis)) {
+        // Skip explicit rows we already added
+        if (key === "llmName" || key === "llmResponse") continue;
 
-      const record: Record<string, any> = {
+        const valueFields = toAiContractValueFields(value);
+        const record: Record<string, any> = {
           articleId: parseInt(articleId),
           entityWhoCategorizesId: entityWhoCategorizesId,
           key: key,
-          valueString: null,
-          valueNumber: null,
-          valueBoolean: null,
+          valueString: valueFields.valueString,
+          valueNumber: valueFields.valueNumber,
+          valueBoolean: valueFields.valueBoolean,
         };
-
-        // Determine type and populate appropriate field
-        if (typeof value === "boolean") {
-          record.valueBoolean = value;
-        } else if (typeof value === "number") {
-          record.valueNumber = value;
-        } else if (typeof value === "string") {
-          record.valueString = value;
-        } else {
-          // For complex types, stringify them
-          record.valueString = JSON.stringify(value);
-        }
 
         recordsToCreate.push(record);
       }

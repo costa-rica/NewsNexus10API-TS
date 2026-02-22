@@ -105,6 +105,24 @@ describe('analysis llm routes', () => {
     expect(response.body.result).toBe(false);
   });
 
+  test('POST /analysis/llm02/update-approved-status rejects invalid dynamic payload', async () => {
+    const app = buildApp();
+    const response = await request(app)
+      .post('/analysis/llm02/update-approved-status')
+      .send({
+        articleId: 10,
+        isApproved: false,
+        entityWhoCategorizesId: 123,
+        llmAnalysis: {
+          llmResponse: 'bad-status',
+        },
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.result).toBe(false);
+    expect(response.body.message).toContain('llmResponse');
+  });
+
   test('GET /analysis/llm02/no-article-approved-rows returns query results', async () => {
     mockSequelize.query.mockResolvedValue([
       { id: 5, title: 'No approval row article' },
