@@ -1,19 +1,29 @@
-const {
+import {
   Article,
   ArticleContent,
   EntityWhoFoundArticle,
   NewsApiRequest,
   NewsArticleAggregatorSource,
-} = require("newsnexus10db");
-const logger = require("../logger");
+} from 'newsnexus10db';
+import logger from '../logger';
 
-const GOOGLE_NEWS_RSS_ORG_NAME = "Google News RSS";
+export const GOOGLE_NEWS_RSS_ORG_NAME = 'Google News RSS';
 
-/**
- * Ensure that the NewsArticleAggregatorSource and EntityWhoFoundArticle exist for Google News RSS
- * @returns {Promise<Object>} Object with newsArticleAggregatorSourceId and entityWhoFoundArticleId
- */
-async function ensureAggregatorSourceAndEntity() {
+export type GoogleRssStorageItem = {
+  title?: string;
+  description?: string;
+  link?: string;
+  pubDate?: string | Date;
+  source?: string;
+  content?: string;
+};
+
+type EnsureAggregatorSourceAndEntityResult = {
+  newsArticleAggregatorSourceId: number;
+  entityWhoFoundArticleId: number;
+};
+
+export async function ensureAggregatorSourceAndEntity(): Promise<EnsureAggregatorSourceAndEntityResult> {
   let source = await NewsArticleAggregatorSource.findOne({
     where: { nameOfOrg: GOOGLE_NEWS_RSS_ORG_NAME },
   });
@@ -44,67 +54,70 @@ async function ensureAggregatorSourceAndEntity() {
   };
 }
 
-/**
- * Store the RSS request and articles to the database
- * @param {Object} params - Storage parameters
- * @param {string} params.requestUrl - The Google RSS URL that was requested
- * @param {string|null} params.andString - Combined AND keywords and phrases
- * @param {string|null} params.orString - Combined OR keywords and phrases
- * @param {Array} params.items - Array of RSS items to store
- * @param {number} params.newsArticleAggregatorSourceId - Source ID
- * @param {number} params.entityWhoFoundArticleId - Entity ID
- * @returns {Promise<Object>} Result with request ID and article counts
- */
-async function storeRequestAndArticles(params) {
-  const requestDate = new Date().toISOString().split("T")[0];
+type StoreRequestAndArticlesInput = {
+  requestUrl: string;
+  andString: string | null;
+  orString: string | null;
+  items: GoogleRssStorageItem[];
+  newsArticleAggregatorSourceId: number;
+  entityWhoFoundArticleId: number;
+};
 
-  // Create NewsApiRequest record
+type StoreRequestAndArticlesResult = {
+  newsApiRequestId: number;
+  articlesReceived: number;
+  articlesSaved: number;
+  articleIds: number[];
+};
+
+export async function storeRequestAndArticles(
+  params: StoreRequestAndArticlesInput
+): Promise<StoreRequestAndArticlesResult> {
+  const requestDate = new Date().toISOString().split('T')[0];
+
   const request = await NewsApiRequest.create({
     newsArticleAggregatorSourceId: params.newsArticleAggregatorSourceId,
     dateEndOfRequest: requestDate,
     countOfArticlesReceivedFromRequest: params.items.length,
-    status: "success",
+    status: 'success',
     url: params.requestUrl,
     andString: params.andString,
     orString: params.orString,
     notString: null,
-    isFromAutomation: false, // User-initiated request via API
+    isFromAutomation: false,
   });
 
   let savedCount = 0;
-  const articleIds = [];
+  const articleIds: number[] = [];
 
-  // Store each article
   for (const item of params.items) {
     if (!item.link) {
-      logger.warn("Skipping article without link");
+      logger.warn('Skipping article without link');
       continue;
     }
 
-    // Check for duplicate
     const existing = await Article.findOne({ where: { url: item.link } });
     if (existing) {
       logger.info(`Skipping duplicate article: ${item.link}`);
       continue;
     }
 
-    // Parse publication date
-    let publishedDate = null;
+    let publishedDate: string | null = null;
     if (item.pubDate) {
       try {
-        publishedDate = new Date(item.pubDate);
-      } catch (error) {
+        const parsedDate = new Date(item.pubDate);
+        publishedDate = parsedDate.toISOString();
+      } catch (_error) {
         logger.warn(`Failed to parse pubDate: ${item.pubDate}`);
       }
     }
 
-    // Create Article record
     const article = await Article.create({
-      publicationName: item.source || "Unknown",
-      title: item.title || "",
-      description: item.description || "",
+      publicationName: item.source || 'Unknown',
+      title: item.title || '',
+      description: item.description || '',
       url: item.link,
-      publishedDate: publishedDate,
+      publishedDate,
       entityWhoFoundArticleId: params.entityWhoFoundArticleId,
       newsApiRequestId: request.id,
     });
@@ -112,7 +125,6 @@ async function storeRequestAndArticles(params) {
     savedCount += 1;
     articleIds.push(article.id);
 
-    // Create ArticleContent record if content exists
     if (item.content || item.description) {
       await ArticleContent.create({
         articleId: article.id,
@@ -121,7 +133,6 @@ async function storeRequestAndArticles(params) {
     }
   }
 
-  // Update the request with saved count
   await request.update({
     countOfArticlesSavedToDbFromRequest: savedCount,
   });
@@ -137,9 +148,3 @@ async function storeRequestAndArticles(params) {
     articleIds,
   };
 }
-
-module.exports = {
-  ensureAggregatorSourceAndEntity,
-  storeRequestAndArticles,
-  GOOGLE_NEWS_RSS_ORG_NAME,
-};

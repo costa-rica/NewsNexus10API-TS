@@ -74,10 +74,10 @@ Stop point C - build and middleware endpoint gate
 
 ## 4. Phase 3 - External adapters and news org modules
 
-- [ ] Migrate adapters for RSS/XML and remote API calls.
-- [ ] Add typed response normalizers for external services.
-- [ ] Migrate Google RSS request/build/store path end to end.
-- [ ] Add tests for parser behavior and error-path responses.
+- [x] Migrate adapters for RSS/XML and remote API calls.
+- [x] Add typed response normalizers for external services.
+- [x] Migrate Google RSS request/build/store path end to end.
+- [x] Add tests for parser behavior and error-path responses.
 
 Stop point D - build and integration endpoint gate
 

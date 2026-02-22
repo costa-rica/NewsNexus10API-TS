@@ -11,6 +11,10 @@ const { writeResponseDataFromNewsAggregator } = require("../common");
 const fs = require("fs");
 const path = require("path");
 const logger = require("../logger");
+const {
+  normalizeExternalJsonResponse,
+  normalizeNewsApiArticlesPayload,
+} = require("./responseNormalizers");
 
 // Make a single requuest to the News API API
 async function makeNewsApiRequest(
@@ -45,12 +49,16 @@ async function makeNewsApiRequest(
   // }
   // Step 3: send request
   const response = await fetch(urlNewsApi);
-  const requestResponseData = await response.json();
-
-  // logger.info("- requestResponseData.articles", requestResponseData.articles);
+  const rawPayload = await response.json();
+  const normalizedResponse = normalizeExternalJsonResponse(
+    response.status,
+    rawPayload
+  );
+  const requestResponseData = normalizedResponse.payload || {};
 
   let status = "success";
-  if (!requestResponseData.articles) {
+  const normalizedArticles = normalizeNewsApiArticlesPayload(requestResponseData);
+  if (!normalizedResponse.ok || !normalizedArticles.ok) {
     status = "error";
     writeResponseDataFromNewsAggregator(
       source.id,
@@ -243,9 +251,15 @@ async function makeNewsApiRequestDetailed(
   let newsApiRequest = null;
   if (process.env.ACTIVATE_API_REQUESTS_TO_OUTSIDE_SOURCES === "true") {
     const response = await fetch(requestUrl);
-    requestResponseData = await response.json();
+    const rawPayload = await response.json();
+    const normalizedResponse = normalizeExternalJsonResponse(
+      response.status,
+      rawPayload
+    );
+    requestResponseData = normalizedResponse.payload || {};
 
-    if (!requestResponseData.articles) {
+    const normalizedArticles = normalizeNewsApiArticlesPayload(requestResponseData);
+    if (!normalizedResponse.ok || !normalizedArticles.ok) {
       status = "error";
       writeResponseDataFromNewsAggregator(
         source.id,

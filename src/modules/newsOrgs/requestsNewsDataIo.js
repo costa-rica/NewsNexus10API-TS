@@ -9,6 +9,10 @@ const {
 } = require("newsnexus10db");
 const { writeResponseDataFromNewsAggregator } = require("../common");
 const logger = require("../logger");
+const {
+  normalizeExternalJsonResponse,
+  normalizeNewsDataIoResultsPayload,
+} = require("./responseNormalizers");
 
 async function storeNewsDataIoArticles(
   requestResponseData,
@@ -183,9 +187,15 @@ async function makeNewsDataIoRequest(
   let newsApiRequest = null;
   if (process.env.ACTIVATE_API_REQUESTS_TO_OUTSIDE_SOURCES === "true") {
     const response = await fetch(requestUrl);
-    requestResponseData = await response.json();
+    const rawPayload = await response.json();
+    const normalizedResponse = normalizeExternalJsonResponse(
+      response.status,
+      rawPayload
+    );
+    requestResponseData = normalizedResponse.payload || {};
+    const normalizedResults = normalizeNewsDataIoResultsPayload(requestResponseData);
 
-    if (requestResponseData.status === "error") {
+    if (!normalizedResponse.ok || requestResponseData.status === "error") {
       status = "error";
       writeResponseDataFromNewsAggregator(
         source.id,
@@ -194,6 +204,10 @@ async function makeNewsDataIoRequest(
         true
       );
       await handleErrorNewsDataIoRequest(requestResponseData, newsApiRequest);
+    }
+
+    if (!normalizedResults.ok) {
+      status = "error";
     }
     // Step 4: create new NewsApiRequest
     newsApiRequest = await NewsApiRequest.create({

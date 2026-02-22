@@ -8,6 +8,10 @@ const { writeResponseDataFromNewsAggregator } = require("../common");
 const fs = require("fs");
 const path = require("path");
 const logger = require("../logger");
+const {
+  normalizeExternalJsonResponse,
+  normalizeGNewsArticlesPayload,
+} = require("./responseNormalizers");
 
 // Make a single request to the API
 async function makeGNewsRequest(
@@ -46,7 +50,13 @@ async function makeGNewsRequest(
   let newsApiRequestObj;
 
   const requestResponse = await fetch(urlGnews);
-  requestResponseData = await requestResponse.json();
+  const rawPayload = await requestResponse.json();
+  const normalizedResponse = normalizeExternalJsonResponse(
+    requestResponse.status,
+    rawPayload
+  );
+  requestResponseData = normalizedResponse.payload || {};
+  const normalizedArticles = normalizeGNewsArticlesPayload(requestResponseData);
 
   // create new NewsApiRequest
   newsApiRequestObj = await NewsApiRequest.create({
@@ -54,7 +64,7 @@ async function makeGNewsRequest(
     andString: keywordString,
     dateStartOfRequest: startDate,
     dateEndOfRequest: new Date(),
-    countOfArticlesReceivedFromRequest: requestResponseData.articles.length,
+    countOfArticlesReceivedFromRequest: normalizedArticles.articles.length,
   });
 
   return { requestResponseData, newsApiRequestObj };
@@ -198,12 +208,18 @@ async function makeGNewsApiRequestDetailed(
   let newsApiRequestObj = null;
   if (process.env.ACTIVATE_API_REQUESTS_TO_OUTSIDE_SOURCES === "true") {
     const response = await fetch(requestUrl);
-    requestResponseData = await response.json();
+    const rawPayload = await response.json();
+    const normalizedResponse = normalizeExternalJsonResponse(
+      response.status,
+      rawPayload
+    );
+    requestResponseData = normalizedResponse.payload || {};
 
-    if (!requestResponseData.articles) {
+    const normalizedArticles = normalizeGNewsArticlesPayload(requestResponseData);
+    if (!normalizedResponse.ok || !normalizedArticles.ok) {
       status = "error";
       writeResponseDataFromNewsAggregator(
-        source.id,
+        sourceObj.id,
         { id: "failed", url: requestUrl },
         requestResponseData,
         true
