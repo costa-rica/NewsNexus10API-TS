@@ -154,10 +154,10 @@ Stop point G - build and analysis endpoint gate
 
 ## 8. Phase 7 - Admin DB and generic table operations (last)
 
-- [ ] Migrate `src/routes/adminDb.js` and `src/modules/adminDb.js`.
-- [ ] Add typed table registry for safe `tableName` access.
-- [ ] Add CSV coercion and validation layer before bulk insert.
-- [ ] Add tests for backup, import, row CRUD, and table CRUD behaviors.
+- [x] Migrate `src/routes/adminDb.js` and `src/modules/adminDb.js`.
+- [x] Add typed table registry for safe `tableName` access.
+- [x] Add CSV coercion and validation layer before bulk insert.
+- [x] Add tests for backup, import, row CRUD, and table CRUD behaviors.
 
 Stop point H - build and admin endpoint gate
 
@@ -170,6 +170,7 @@ Stop point H - build and admin endpoint gate
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
 - Pass condition: admin-db endpoint smoke + failure checks pass.
+- [x] Stop point H completed.
 
 ## 9. Phase 8 - Strictness hardening and cleanup
 
@@ -202,7 +203,7 @@ Stop point I - final gate
 - [x] `/tests/articles`
 - [x] `/tests/reports`
 - [x] `/tests/analysis`
-- [ ] `/tests/admin`
+- [x] `/tests/admin`
 - [x] `/tests/news-orgs`
 - [x] `/tests/middleware`
 - [x] `/tests/helpers`

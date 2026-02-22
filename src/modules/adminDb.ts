@@ -1,8 +1,8 @@
-const csvParser = require("csv-parser");
-const fs = require("fs");
-const path = require("path");
+import csvParser from 'csv-parser';
+import fs from 'fs';
+import path from 'path';
 // const sequelize = require("../models/_connection"); // Import Sequelize instance
-const logger = require("./logger");
+import logger from './logger';
 
 // Import models directly
 const {
@@ -36,13 +36,13 @@ const {
   Prompt,
 } = require("newsnexus10db");
 
-const { promisify } = require("util");
-const archiver = require("archiver");
-const { Parser } = require("json2csv");
+import { promisify } from 'util';
+import archiver from 'archiver';
+import { Parser } from 'json2csv';
 const mkdirAsync = promisify(fs.mkdir);
 const writeFileAsync = promisify(fs.writeFile);
 
-const models = {
+const models: Record<string, any> = {
   User,
   ArticleKeywordContract,
   EntityWhoCategorizedArticle,
@@ -72,10 +72,41 @@ const models = {
   Prompt,
 };
 
-async function readAndAppendDbTables(backupFolderPath) {
+function coerceCsvValue(value: unknown): unknown {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return null;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower === 'true') return true;
+  if (lower === 'false') return false;
+  if (lower === 'null') return null;
+
+  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return num;
+  }
+
+  return value;
+}
+
+function coerceCsvRow(row: Record<string, unknown>): Record<string, unknown> {
+  const output: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    output[key] = coerceCsvValue(value);
+  }
+  return output;
+}
+
+async function readAndAppendDbTables(backupFolderPath: string) {
   logger.info(`Processing CSV files from: ${backupFolderPath}`);
   logger.info(`Sequelize instance: ${sequelize}`);
-  let currentTable = null;
+  let currentTable: string | null = null;
   try {
     // Read all CSV files from the backup directory
     const csvFiles = await fs.promises.readdir(backupFolderPath);
@@ -92,7 +123,7 @@ async function readAndAppendDbTables(backupFolderPath) {
     logger.info(`Append Batch 1 (First): ${appendBatch1}`);
 
     // Helper function to process CSV files
-    async function processCSVFiles(files) {
+    async function processCSVFiles(files: string[]) {
       let recordsImported = 0;
 
       for (const file of files) {
@@ -105,13 +136,13 @@ async function readAndAppendDbTables(backupFolderPath) {
         logger.info(`Importing data into table: ${tableName}`);
         currentTable = tableName;
         const filePath = path.join(backupFolderPath, file);
-        const records = [];
+        const records: Record<string, any>[] = [];
 
         // Read CSV file
         await new Promise((resolve, reject) => {
           fs.createReadStream(filePath)
             .pipe(csvParser())
-            .on("data", (row) => records.push(row))
+            .on("data", (row: Record<string, any>) => records.push(coerceCsvRow(row)))
             // .on("data", (row) => {
             //   if (file === "Keyword.csv" && "isArchived" in row) {
             //     convertIsArchivedNotOneToFalse(row);
@@ -152,7 +183,7 @@ async function readAndAppendDbTables(backupFolderPath) {
       success: true,
       message: `Successfully imported ${totalRecordsImported} records.`,
     };
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error processing CSV files:", error);
 
     // Ensure foreign key constraints are re-enabled even if an error occurs
@@ -166,7 +197,7 @@ async function readAndAppendDbTables(backupFolderPath) {
   }
 }
 
-async function createDatabaseBackupZipFile(suffix = "") {
+async function createDatabaseBackupZipFile(suffix = ""): Promise<string> {
   logger.info(`suffix: ${suffix}`);
   try {
     const timestamp = new Date()
@@ -216,13 +247,13 @@ async function createDatabaseBackupZipFile(suffix = "") {
         fs.promises.rmdir(backupDir, { recursive: true });
       });
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error creating database backup:", error);
     throw error;
   }
 }
 
-function convertIsArchivedNotOneToFalse(row) {
+function convertIsArchivedNotOneToFalse(row: Record<string, any>) {
   if (row["isArchived"] !== "1") {
     row["isArchived"] = false;
   } else if (typeof row["isArchived"] === "string") {
@@ -230,7 +261,7 @@ function convertIsArchivedNotOneToFalse(row) {
   }
 }
 
-module.exports = {
+export {
   readAndAppendDbTables,
   createDatabaseBackupZipFile,
 };

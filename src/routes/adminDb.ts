@@ -1,5 +1,14 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { promisify } from 'util';
+import archiver from 'archiver';
+import { Parser } from 'json2csv';
+import multer from 'multer';
+import unzipper from 'unzipper';
+
+const router = express.Router();
 const {
   User,
   ArticleKeywordContract,
@@ -30,7 +39,7 @@ const {
   Prompt,
 } = require("newsnexus10db");
 
-const models = {
+const tableRegistry = {
   User,
   ArticleKeywordContract,
   EntityWhoCategorizedArticle,
@@ -58,13 +67,32 @@ const models = {
   ArticlesApproved02,
   ArticleStateContract02,
   Prompt,
-};
+} as const;
+type TableName = keyof typeof tableRegistry;
+type RequestWithUploadFile = Request & { file?: { path: string } };
 
-const fs = require("fs");
-const path = require("path");
-const { promisify } = require("util");
-const archiver = require("archiver");
-const { Parser } = require("json2csv");
+function resolveTableModel(tableNameParam: string | string[] | undefined): {
+  tableName: TableName;
+  model: any;
+} | null {
+  const normalizedTableName = Array.isArray(tableNameParam)
+    ? tableNameParam[0]
+    : tableNameParam;
+  if (!normalizedTableName) {
+    return null;
+  }
+
+  if (!(normalizedTableName in tableRegistry)) {
+    return null;
+  }
+
+  const tableName = normalizedTableName as TableName;
+  return {
+    tableName,
+    model: tableRegistry[tableName],
+  };
+}
+
 const { safeFileExists } = require("../middleware/fileSecurity");
 const { databaseOperationLimiter } = require("../middleware/rateLimiting");
 // Promisify fs functions
@@ -77,8 +105,6 @@ const {
 } = require("../modules/adminDb");
 
 // upload data to database
-const multer = require("multer");
-const unzipper = require("unzipper");
 if (!process.env.PATH_PROJECT_RESOURCES) {
   throw new Error(
     "Missing required environment variable: PATH_PROJECT_RESOURCES"
@@ -100,20 +126,22 @@ router.get(
   "/table/:tableName",
   authenticateToken,
   databaseOperationLimiter,
-  async (req, res) => {
+  async (req: RequestWithUploadFile, res: Response) => {
     try {
-      const { tableName } = req.params;
-      logger.info(`- in GET /admin-db/table/${tableName}`);
-
-      // Check if the requested table exists in the models
-      if (!models[tableName]) {
+      const resolved = resolveTableModel(req.params.tableName);
+      if (!resolved) {
+        const tableName = Array.isArray(req.params.tableName)
+          ? req.params.tableName[0]
+          : req.params.tableName;
         return res
           .status(400)
           .json({ result: false, message: `Table '${tableName}' not found.` });
       }
+      const { tableName, model } = resolved;
+      logger.info(`- in GET /admin-db/table/${tableName}`);
 
       // Fetch all records from the table
-      const tableData = (await models[tableName].findAll()) || [];
+      const tableData = (await model.findAll()) || [];
       // logger.info(`Fetched data from ${tableName}:`, tableData);
 
       res.json({ result: true, data: tableData });
@@ -132,7 +160,7 @@ router.get(
   "/create-database-backup",
   authenticateToken,
   databaseOperationLimiter,
-  async (req, res) => {
+  async (_req: Request, res: Response) => {
     logger.info(`- in GET /admin-db/create-database-backup`);
 
     try {
@@ -156,7 +184,7 @@ router.get(
 );
 
 // 🔹 Get Database Backup List (GET /admin-db/backup-database-list)
-router.get("/backup-database-list", authenticateToken, async (req, res) => {
+router.get("/backup-database-list", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /admin-db/backup-database-list`);
 
   try {
@@ -186,7 +214,7 @@ router.get("/backup-database-list", authenticateToken, async (req, res) => {
   }
 });
 
-router.get("/send-db-backup/:filename", authenticateToken, async (req, res) => {
+router.get("/send-db-backup/:filename", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in GET /admin-db/send-db-backup/${req.params.filename}`);
 
   try {
@@ -233,18 +261,18 @@ router.get("/send-db-backup/:filename", authenticateToken, async (req, res) => {
   }
 });
 
-router.get("/db-row-counts-by-table", authenticateToken, async (req, res) => {
+router.get("/db-row-counts-by-table", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /admin-db/db-row-counts-by-table`);
 
   try {
     let arrayRowCountsByTable = [];
 
-    for (const tableName in models) {
-      if (models.hasOwnProperty(tableName)) {
+    for (const tableName in tableRegistry) {
+      if (Object.prototype.hasOwnProperty.call(tableRegistry, tableName)) {
         logger.info(`Checking table: ${tableName}`);
 
         // Count rows in the table
-        const rowCount = await models[tableName].count();
+        const rowCount = await tableRegistry[tableName as TableName].count();
 
         arrayRowCountsByTable.push({
           tableName,
@@ -274,7 +302,7 @@ router.post(
   authenticateToken,
   databaseOperationLimiter,
   upload.single("backupFile"),
-  async (req, res) => {
+  async (req: RequestWithUploadFile, res: Response) => {
     logger.info("- in POST /admin-db/import-db-backup");
 
     try {
@@ -368,13 +396,14 @@ router.post(
 router.delete(
   "/delete-db-backup/:filename",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info(
       `- in DELETE /admin-db/delete-db-backup/${req.params.filename}`
     );
 
     try {
       const { filename } = req.params;
+      const normalizedFilename = Array.isArray(filename) ? filename[0] : filename;
       const backupDir = process.env.PATH_DB_BACKUPS;
 
       if (!backupDir) {
@@ -383,7 +412,7 @@ router.delete(
           .json({ result: false, message: "Backup directory not configured." });
       }
 
-      const filePath = path.join(backupDir, filename);
+      const filePath = path.join(backupDir, normalizedFilename);
 
       // Check if file exists
       if (!fs.existsSync(filePath)) {
@@ -409,14 +438,14 @@ router.delete(
 );
 
 // 🔹 DELETE route to remove the entire database
-router.delete("/the-entire-database", authenticateToken, async (req, res) => {
+router.delete("/the-entire-database", authenticateToken, async (_req: Request, res: Response) => {
   logger.info("- in DELETE /admin-db/the-entire-database");
 
   try {
     // Create a backup before deletion
     logger.info("Creating database backup before deletion...");
     const backupPath = await createDatabaseBackupZipFile(
-      (suffix = "_last_before_db_delete")
+      "_last_before_db_delete"
     );
     logger.info(`Backup created at: ${backupPath}`);
 
@@ -453,20 +482,24 @@ router.delete("/the-entire-database", authenticateToken, async (req, res) => {
 });
 
 // 🔹 DELETE route to remove a specific table
-router.delete("/table/:tableName", authenticateToken, async (req, res) => {
+router.delete("/table/:tableName", authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { tableName } = req.params;
+    const resolved = resolveTableModel(req.params.tableName);
+    const tableName = Array.isArray(req.params.tableName)
+      ? req.params.tableName[0]
+      : req.params.tableName;
     logger.info(`- in DELETE /admin-db/table/${tableName}`);
 
     // Check if the requested table exists in the models
-    if (!models[tableName]) {
+    if (!resolved) {
       return res
         .status(400)
         .json({ result: false, message: `Table '${tableName}' not found.` });
     }
+    const { model } = resolved;
 
     // Delete all records from the table
-    await models[tableName].destroy({ where: {}, truncate: true });
+    await model.destroy({ where: {}, truncate: true });
 
     res.json({
       result: true,
@@ -486,20 +519,25 @@ router.delete("/table/:tableName", authenticateToken, async (req, res) => {
 router.delete(
   "/table-row/:tableName/:rowId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     try {
-      const { tableName, rowId } = req.params;
+      const resolved = resolveTableModel(req.params.tableName);
+      const rowId = Array.isArray(req.params.rowId) ? req.params.rowId[0] : req.params.rowId;
+      const tableName = Array.isArray(req.params.tableName)
+        ? req.params.tableName[0]
+        : req.params.tableName;
       logger.info(`- in DELETE /admin-db/table-row/${tableName}/${rowId}`);
 
       // Check if the requested table exists in the models
-      if (!models[tableName]) {
+      if (!resolved) {
         return res
           .status(400)
           .json({ result: false, message: `Table '${tableName}' not found.` });
       }
+      const { model } = resolved;
 
       // Delete the specific row from the table
-      await models[tableName].destroy({ where: { id: rowId } });
+      await model.destroy({ where: { id: rowId } });
 
       res.json({
         result: true,
@@ -520,21 +558,25 @@ router.delete(
 router.put(
   "/table-row/:tableName/:rowId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     try {
-      const { tableName, rowId } = req.params;
+      const resolved = resolveTableModel(req.params.tableName);
+      const tableName = Array.isArray(req.params.tableName)
+        ? req.params.tableName[0]
+        : req.params.tableName;
+      const rowId = Array.isArray(req.params.rowId) ? req.params.rowId[0] : req.params.rowId;
       const dataToSave = req.body;
       logger.info(`- in PUT /admin-db/table-row/${tableName}/${rowId}`);
       logger.info("Incoming data:", dataToSave);
 
       // Validate table
-      if (!models[tableName]) {
+      if (!resolved) {
         return res
           .status(400)
           .json({ result: false, message: `Table '${tableName}' not found.` });
       }
 
-      const Model = models[tableName];
+      const { model: Model } = resolved;
 
       let result;
 
@@ -575,4 +617,4 @@ router.put(
   }
 );
 
-module.exports = router;
+export = router;
