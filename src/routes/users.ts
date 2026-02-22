@@ -56,6 +56,9 @@ router.post('/register', registerLimiter, async (req, res) => {
   if (!isValid) {
     return res.status(400).json({ error: `Missing ${missingKeys.join(', ')}` });
   }
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password must be non-empty strings' });
+  }
 
   const existingUser = await User.findOne({ where: { email } });
   if (existingUser) {
@@ -102,6 +105,9 @@ router.post('/login', loginLimiter, async (req, res) => {
 
   if (!isValid) {
     return res.status(400).json({ error: `Missing ${missingKeys.join(', ')}` });
+  }
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password must be non-empty strings' });
   }
 
   const user = await User.findOne({ where: { email } });

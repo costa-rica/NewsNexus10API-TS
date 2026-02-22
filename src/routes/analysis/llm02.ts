@@ -140,6 +140,14 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
   logger.info(`- in POST /analysis/llm02/update-approved-status`);
 
   try {
+    const authenticatedUser = req.user;
+    if (!authenticatedUser) {
+      return res.status(401).json({
+        result: false,
+        message: "Authentication required",
+      });
+    }
+
     const {
       articleId,
       isApproved,
@@ -232,7 +240,7 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
     logger.info(`Creating ArticleApproveds row for article ${articleId}`);
     const articleApproved = await ArticleApproved.create({
       articleId: articleId,
-      userId: req.user.id, // From JWT token
+      userId: authenticatedUser.id, // From JWT token
       isApproved: isApproved,
       textForPdfReport: articleApprovedTextForPdfReport || null,
     });
@@ -317,6 +325,7 @@ router.post("/update-approved-status", authenticateToken, async (req: Request, r
       for (const [key, value] of Object.entries(normalizedLlmAnalysis)) {
         // Skip explicit rows we already added
         if (key === "llmName" || key === "llmResponse") continue;
+        if (value === undefined) continue;
 
         const valueFields = toAiContractValueFields(value);
         const record: Record<string, any> = {

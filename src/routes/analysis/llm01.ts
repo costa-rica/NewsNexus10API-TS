@@ -24,10 +24,14 @@ const logger = require("../../modules/logger");
  */
 async function saveResponseToFile(articleId: string, aiResponse: any) {
   try {
+    const resourcesPath = process.env.PATH_PROJECT_RESOURCES;
+    if (!resourcesPath) {
+      throw new Error("PATH_PROJECT_RESOURCES is not configured");
+    }
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     const fileName = `${articleId}_${timestamp}.json`;
     const responsesDir = path.join(
-      process.env.PATH_PROJECT_RESOURCES,
+      resourcesPath,
       "llm-01/responses"
     );
     const filePath = path.join(responsesDir, fileName);
@@ -123,6 +127,9 @@ async function saveResponseToDatabase(
   // Step 4: Create new records for each key-value pair
   const recordsToCreate = [];
   for (const [key, value] of Object.entries(normalizedPayload)) {
+    if (value === undefined) {
+      continue;
+    }
     const valueFields = toAiContractValueFields(value);
     recordsToCreate.push({
       articleId: parseInt(articleId),

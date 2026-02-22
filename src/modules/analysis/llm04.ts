@@ -102,7 +102,7 @@ async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract()
     if (stateId) {
       const stateExists = articlesMap
         .get(articleId)
-        .States.some((s) => s.id === stateId);
+        .States.some((s: any) => s.id === stateId);
       if (!stateExists) {
         articlesMap.get(articleId).States.push({
           id: stateId,
@@ -115,7 +115,7 @@ async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract()
     if (approvedId) {
       const approvedExists = articlesMap
         .get(articleId)
-        .ArticlesApproved02.some((a) => a.id === approvedId);
+        .ArticlesApproved02.some((a: any) => a.id === approvedId);
       if (!approvedExists) {
         articlesMap.get(articleId).ArticlesApproved02.push({
           id: approvedId,

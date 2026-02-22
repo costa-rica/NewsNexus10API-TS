@@ -39,7 +39,7 @@ router.get("/table", authenticateToken, async (_req: Request, res: Response) => 
     ],
   });
 
-  const reportsArrayModified = reports.map((report) => {
+  const reportsArrayModified = reports.map((report: any) => {
     const rawDate = report?.dateSubmittedToClient;
     const isValidDate = rawDate && !isNaN(new Date(rawDate).getTime());
 
@@ -50,14 +50,14 @@ router.get("/table", authenticateToken, async (_req: Request, res: Response) => 
   });
 
   // Not quite right
-  const reportsArrayByCrName = reportsArrayModified.reduce((acc, report) => {
+  const reportsArrayByCrName = reportsArrayModified.reduce((acc: Record<string, any[]>, report: any) => {
     const crName = report.nameCrFormat;
     if (!acc[crName]) {
       acc[crName] = [];
     }
     acc[crName].push(report);
     return acc;
-  }, {});
+  }, {} as Record<string, any[]>);
 
   res.json({ reportsArray: reportsArrayByCrName });
 });
@@ -77,7 +77,7 @@ router.get("/", authenticateToken, async (_req: Request, res: Response) => {
     });
 
     // Step 1: Map reports and normalize date
-    const reportsWithFormattedDate = allReports.map((report) => {
+    const reportsWithFormattedDate = allReports.map((report: any) => {
       const rawDate = report.dateSubmittedToClient;
       const isValidDate = rawDate && !isNaN(new Date(rawDate).getTime());
       const formattedDate = isValidDate ? rawDate : "N/A";
@@ -89,7 +89,7 @@ router.get("/", authenticateToken, async (_req: Request, res: Response) => {
     });
 
     // Step 2: Group by nameCrFormat
-    const groupedByCrName = {};
+    const groupedByCrName: Record<string, any[]> = {};
 
     for (const report of reportsWithFormattedDate) {
       const crName = report.nameCrFormat;
@@ -124,6 +124,13 @@ router.post("/create", authenticateToken, async (req: Request, res: Response) =>
   logger.info(
     `- in POST /reports/create - articlesIdArrayForReport: ${articlesIdArrayForReport}`
   );
+  const authenticatedUser = req.user;
+  if (!authenticatedUser) {
+    return res.status(401).json({
+      result: false,
+      message: "Authentication required",
+    });
+  }
   // Step 1: get array of all articles in articlesIdArray
   let approvedArticlesObjArray = await Article.findAll({
     where: {
@@ -150,7 +157,7 @@ router.post("/create", authenticateToken, async (req: Request, res: Response) =>
 
   // Step 2: create a report
   const report = await Report.create({
-    userId: req.user.id,
+    userId: authenticatedUser.id,
   });
 
   const zipFilename = `report_bundle_${report.id}.zip`;
@@ -252,7 +259,7 @@ router.get("/list", authenticateToken, async (_req: Request, res: Response) => {
     const files = await fs.promises.readdir(reportsDir);
 
     // Filter only .zip files
-    const zipFiles = files.filter((file) => file.endsWith(".zip"));
+    const zipFiles = files.filter((file: string) => file.endsWith(".zip"));
 
     // logger.info(`Found ${zipFiles.length} backup files.`);
 
@@ -485,6 +492,12 @@ router.get("/recreate/:reportId", authenticateToken, async (req: Request, res: R
 
   const reportId = req.params.reportId;
   const user = req.user;
+  if (!user) {
+    return res.status(401).json({
+      result: false,
+      message: "Authentication required",
+    });
+  }
   const reportOriginal = await Report.findByPk(reportId);
   if (!reportOriginal) {
     return res
@@ -521,7 +534,7 @@ router.get("/recreate/:reportId", authenticateToken, async (req: Request, res: R
   const approvedArticlesArray = await ArticleApproved.findAll({
     where: {
       articleId: {
-        [Op.in]: articleReportContractsArray.map((ar) => ar.articleId),
+        [Op.in]: articleReportContractsArray.map((ar: any) => ar.articleId),
       },
     },
   });
@@ -531,7 +544,7 @@ router.get("/recreate/:reportId", authenticateToken, async (req: Request, res: R
   for (let i = 0; i < approvedArticlesArray.length; i++) {
     const approvedArticleObj = approvedArticlesArray[i];
     const articleReportContractObj = articleReportContractsArray.find(
-      (ar) => ar.articleId === approvedArticleObj.articleId
+      (ar: any) => ar.articleId === approvedArticleObj.articleId
     );
     approvedArticleObj.refNumber =
       articleReportContractObj.articleReferenceNumberInReport;

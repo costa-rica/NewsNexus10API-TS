@@ -103,7 +103,11 @@ describe('reports routes contract tests', () => {
       {
         nameCrFormat: 'cr260223',
         dateSubmittedToClient: null,
-        toJSON: () => ({ id: 11, nameCrFormat: 'cr260223', dateSubmittedToClient: null }),
+        toJSON: (): Record<string, unknown> => ({
+          id: 11,
+          nameCrFormat: 'cr260223',
+          dateSubmittedToClient: null,
+        }),
       },
     ]);
 

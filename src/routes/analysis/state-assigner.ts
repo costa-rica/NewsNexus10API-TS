@@ -116,7 +116,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
             semanticScorerEntity.EntityWhoCategorizedArticles[0].id;
 
           // Extract article IDs
-          const articleIds = formattedArticles.map((article) => article.id);
+          const articleIds = formattedArticles.map((article: any) => article.id);
 
           // Fetch AI scores
           const aiScores = await sqlQueryArticlesAndAiScores(
@@ -125,9 +125,9 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
           );
 
           // Map scores back to articles
-          articlesWithSemanticScores = formattedArticles.map((article) => {
+          articlesWithSemanticScores = formattedArticles.map((article: any) => {
             const aiScore = aiScores.find(
-              (score) => score.articleId === article.id
+              (score: any) => score.articleId === article.id
             );
             return {
               ...article,
@@ -172,7 +172,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
 
           // Extract article IDs
           const articleIds = articlesWithSemanticScores.map(
-            (article) => article.id
+            (article: any) => article.id
           );
 
           // Fetch location classifier scores
@@ -183,9 +183,9 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
 
           // Map scores back to articles
           articlesWithAllAiScores = articlesWithSemanticScores.map(
-            (article) => {
+            (article: any) => {
               const locationScore = locationScores.find(
-                (score) => score.articleId === article.id
+                (score: any) => score.articleId === article.id
               );
               return {
                 ...article,

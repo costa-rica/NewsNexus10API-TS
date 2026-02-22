@@ -113,7 +113,7 @@ async function readAndAppendDbTables(backupFolderPath: string) {
     let totalRecordsImported = 0;
 
     // Separate CSV files into four append batches
-    const appendBatch1 = [];
+    const appendBatch1: string[] = [];
 
     csvFiles.forEach((file) => {
       if (!file.endsWith(".csv")) return; // Skip non-CSV files
@@ -200,13 +200,18 @@ async function readAndAppendDbTables(backupFolderPath: string) {
 async function createDatabaseBackupZipFile(suffix = ""): Promise<string> {
   logger.info(`suffix: ${suffix}`);
   try {
+    const backupsDir = process.env.PATH_DB_BACKUPS;
+    if (!backupsDir) {
+      throw new Error("PATH_DB_BACKUPS is not configured");
+    }
+
     const timestamp = new Date()
       .toISOString()
       .replace(/[-T:.Z]/g, "")
       .slice(0, 15);
 
     const backupDir = path.join(
-      process.env.PATH_DB_BACKUPS,
+      backupsDir,
       `db_backup_${timestamp}${suffix}`
     );
     logger.info(`Backup directory: ${backupDir}`);
@@ -234,7 +239,7 @@ async function createDatabaseBackupZipFile(suffix = ""): Promise<string> {
     }
 
     const zipFileName = `db_backup_${timestamp}${suffix}.zip`;
-    const zipFilePath = path.join(process.env.PATH_DB_BACKUPS, zipFileName);
+    const zipFilePath = path.join(backupsDir, zipFileName);
     const output = fs.createWriteStream(zipFilePath);
     const archive = archiver("zip", { zlib: { level: 9 } });
 

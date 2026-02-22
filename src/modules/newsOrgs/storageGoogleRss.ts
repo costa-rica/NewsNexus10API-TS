@@ -128,7 +128,7 @@ export async function storeRequestAndArticles(
     if (item.content || item.description) {
       await ArticleContent.create({
         articleId: article.id,
-        content: item.content || item.description,
+        content: item.content ?? item.description ?? '',
       });
     }
   }

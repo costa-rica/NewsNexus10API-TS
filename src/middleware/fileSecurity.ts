@@ -34,8 +34,8 @@ type FileSecurityOptions = {
  * @returns {string|null} - Safe absolute path or null if invalid
  */
 export function safeFilePath(
-  baseDirectory,
-  filename,
+  baseDirectory: string,
+  filename: string,
   options: FileSecurityOptions = {}
 ) {
   const {
@@ -120,8 +120,8 @@ export function safeFilePath(
  * @returns {object} - { valid: boolean, path: string|null, error: string|null }
  */
 export function safeFileExists(
-  baseDirectory,
-  filename,
+  baseDirectory: string,
+  filename: string,
   options: FileSecurityOptions = {}
 ) {
   // First, get the safe path
@@ -178,7 +178,7 @@ export function safeFileExists(
  * @param {string} dirName - The directory name from user input
  * @returns {object} - { valid: boolean, path: string|null, error: string|null }
  */
-export function safeDirExists(baseDirectory, dirName) {
+export function safeDirExists(baseDirectory: string, dirName: string) {
   if (!dirName || typeof dirName !== "string") {
     return {
       valid: false,

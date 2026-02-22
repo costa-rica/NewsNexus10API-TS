@@ -11,6 +11,8 @@
     "allowJs": true,
     "checkJs": false,
     "strict": false,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
     "resolveJsonModule": true,
     "types": ["node", "jest"],
     "sourceMap": true

@@ -15,20 +15,30 @@
  *   app.use(globalSecurityMiddleware);
  */
 import logger from "../modules/logger";
+import type { NextFunction, Request, Response } from "express";
+
+type SanitizableValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | SanitizableValue[]
+  | { [key: string]: SanitizableValue };
 /**
  * Main middleware function - automatically sanitizes all request data
  */
-export function globalSecurityMiddleware(req, res, next) {
+export function globalSecurityMiddleware(req: Request, _res: Response, next: NextFunction) {
   // Sanitize URL parameters (e.g., /users/:id, /articles/:articleId)
   if (req.params && typeof req.params === "object") {
     for (const [key, value] of Object.entries(req.params)) {
-      req.params[key] = sanitizeValue(value);
+      (req.params as any)[key] = sanitizeValue(value);
     }
   }
 
   // Sanitize query parameters (e.g., ?search=something&page=1)
   if (req.query && typeof req.query === "object") {
-    req.query = deepSanitize(req.query);
+    req.query = deepSanitize(req.query as unknown as SanitizableValue) as any;
   }
 
   // Sanitize request body (POST/PUT/PATCH data)
@@ -42,7 +52,7 @@ export function globalSecurityMiddleware(req, res, next) {
 /**
  * Recursively sanitize nested objects and arrays
  */
-export function deepSanitize(obj) {
+export function deepSanitize(obj: SanitizableValue): SanitizableValue {
   // Handle null/undefined
   if (obj === null || obj === undefined) {
     return obj;
@@ -55,7 +65,7 @@ export function deepSanitize(obj) {
 
   // Handle objects
   if (typeof obj === "object") {
-    const sanitized = {};
+    const sanitized: Record<string, SanitizableValue> = {};
 
     for (const [key, value] of Object.entries(obj)) {
       // Prevent prototype pollution - skip dangerous keys
@@ -80,7 +90,7 @@ export function deepSanitize(obj) {
 /**
  * Sanitize individual values (strings primarily)
  */
-export function sanitizeValue(value) {
+export function sanitizeValue(value: SanitizableValue): SanitizableValue {
   // Only sanitize strings
   if (typeof value !== "string") {
     return value;
@@ -124,7 +134,7 @@ export function sanitizeValue(value) {
  * Sanitize filename specifically (more strict than general strings)
  * This is exported for use in file operation utilities
  */
-export function sanitizeFilename(filename) {
+export function sanitizeFilename(filename: string): string {
   if (typeof filename !== "string") {
     return filename;
   }

@@ -45,7 +45,7 @@ export async function authenticateToken(
     return res.status(500).json({ message: 'JWT_SECRET is not configured' });
   }
 
-  jwt.verify(token, secret, async (err, decoded) => {
+  jwt.verify(token, secret, async (err: any, decoded: unknown) => {
     if (err) {
       return res.status(403).json({ message: 'Invalid token' });
     }

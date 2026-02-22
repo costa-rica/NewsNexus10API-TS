@@ -395,7 +395,7 @@ async function sqlQueryArticlesWithStatesApprovedReportContract(): Promise<
     if (stateId) {
       const stateExists = articlesMap
         .get(articleId)
-        .States.some((s) => s.id === stateId);
+        .States.some((s: any) => s.id === stateId);
       if (!stateExists) {
         articlesMap.get(articleId).States.push({
           id: stateId,
@@ -408,7 +408,7 @@ async function sqlQueryArticlesWithStatesApprovedReportContract(): Promise<
     if (approvedId) {
       const approvedExists = articlesMap
         .get(articleId)
-        .ArticleApproveds.some((a) => a.id === approvedId);
+        .ArticleApproveds.some((a: any) => a.id === approvedId);
       if (!approvedExists) {
         articlesMap.get(articleId).ArticleApproveds.push({
           id: approvedId,
@@ -441,8 +441,8 @@ async function sqlQueryArticlesWithStatesApprovedReportContract(): Promise<
 
 // async function sqlQueryArticlesForWithRatingsRouteNoAi(
 async function sqlQueryArticlesForWithRatingsRoute(
-  returnOnlyThisCreatedAtDateOrAfter,
-  returnOnlyThisPublishedDateOrAfter
+  returnOnlyThisCreatedAtDateOrAfter?: string | Date | null,
+  returnOnlyThisPublishedDateOrAfter?: string | Date | null
 ): Promise<SqlQueryRow[]> {
   const replacements: SqlQueryReplacements = {};
   const whereClauses = [];
@@ -620,7 +620,7 @@ async function sqlQueryArticlesForWithRatingsRoute(
       };
     }
 
-    if (stateId && !articleMap[id].States.some((s) => s.id === stateId)) {
+    if (stateId && !articleMap[id].States.some((s: any) => s.id === stateId)) {
       articleMap[id].States.push({
         id: stateId,
         name: stateName,
@@ -631,7 +631,7 @@ async function sqlQueryArticlesForWithRatingsRoute(
     }
     if (
       !articleMap[id].ArticleIsRelevants.some(
-        (ar) => ar.id === row["ArticleIsRelevant.id"]
+        (ar: any) => ar.id === row["ArticleIsRelevant.id"]
       )
     ) {
       articleMap[id].ArticleIsRelevants.push({
@@ -644,7 +644,7 @@ async function sqlQueryArticlesForWithRatingsRoute(
     const approvedId = row["ArticleApproved.id"];
     if (
       approvedId !== null &&
-      !articleMap[id].ArticleApproveds.some((aa) => aa.id === approvedId)
+      !articleMap[id].ArticleApproveds.some((aa: any) => aa.id === approvedId)
     ) {
       articleMap[id].ArticleApproveds.push({
         id: approvedId,
@@ -656,7 +656,7 @@ async function sqlQueryArticlesForWithRatingsRoute(
     const reviewedId = row["ArticleReviewed.id"];
     if (
       reviewedId !== null &&
-      !articleMap[id].ArticleRevieweds.some((r) => r.id === reviewedId)
+      !articleMap[id].ArticleRevieweds.some((r: any) => r.id === reviewedId)
     ) {
       articleMap[id].ArticleRevieweds.push({
         id: reviewedId,

@@ -452,6 +452,12 @@ router.delete("/the-entire-database", authenticateToken, async (_req: Request, r
     // Get database path and name from environment variables
     const dbPath = process.env.PATH_DATABASE;
     const dbName = process.env.NAME_DB;
+    if (!dbPath || !dbName) {
+      return res.status(500).json({
+        result: false,
+        message: "Database path is not configured.",
+      });
+    }
     const fullDbPath = path.join(dbPath, dbName);
 
     // Check if the database file exists

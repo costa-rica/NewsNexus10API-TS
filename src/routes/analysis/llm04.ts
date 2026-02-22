@@ -24,20 +24,18 @@ router.get("/approved", authenticateToken, async (_req: Request, res: Response) 
     `- articlesArray.length (before filtering): ${articlesArray.length}`
   );
 
-  const approvedArticlesArray = articlesArray.filter((article) =>
+  const approvedArticlesArray = articlesArray.filter((article: any) =>
     article.ArticlesApproved02?.some(
-      (entry) => entry.isApproved === true || entry.isApproved === 1
+      (entry: any) => entry.isApproved === true || entry.isApproved === 1
     )
   );
 
-  const approvedArticlesArrayModified = approvedArticlesArray.map((article) => {
+  const approvedArticlesArrayModified = approvedArticlesArray.map((article: any) => {
     let stateAbbreviation = "";
     if (article.States?.length === 1) {
       stateAbbreviation = article.States[0].abbreviation;
     } else if (article.States?.length > 1) {
-      stateAbbreviation = article.States.map(
-        (state) => state.abbreviation
-      ).join(", ");
+      stateAbbreviation = article.States.map((state: any) => state.abbreviation).join(", ");
     }
     return {
       ...article,
@@ -64,7 +62,13 @@ router.get(
     logger.info("- GET /analysis/llm04/human-approved/:articleId");
       const { articleId } = req.params;
       const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
-      const userId = req.user.id;
+      const authenticatedUser = req.user;
+      if (!authenticatedUser) {
+        return res.status(401).json({
+          error: "Authentication required",
+        });
+      }
+      const userId = authenticatedUser.id;
 
     try {
       // 1. Look up ArticlesApproved02 records for this articleId

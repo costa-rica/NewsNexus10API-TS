@@ -38,7 +38,7 @@ describe('globalSecurity middleware', () => {
       prototype: 'blocked',
     } as Record<string, unknown>;
 
-    const output = deepSanitize(input) as Record<string, unknown>;
+    const output = deepSanitize(input as any) as Record<string, unknown>;
 
     expect(output.safe).toBe('ok');
     expect(output.nested).toEqual({ value: 'test' });

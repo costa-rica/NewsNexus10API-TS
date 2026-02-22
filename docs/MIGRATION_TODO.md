@@ -174,10 +174,10 @@ Stop point H - build and admin endpoint gate
 
 ## 9. Phase 8 - Strictness hardening and cleanup
 
-- [ ] Turn on `noImplicitAny`.
-- [ ] Fix resulting errors.
-- [ ] Turn on `strictNullChecks`.
-- [ ] Fix resulting errors.
+- [x] Turn on `noImplicitAny`.
+- [x] Fix resulting errors.
+- [x] Turn on `strictNullChecks`.
+- [x] Fix resulting errors.
 - [ ] Turn on full `strict` mode.
 - [ ] Remove leftover `.js` files or keep only intentional ones.
 - [ ] Remove temporary migration shims and dead code.

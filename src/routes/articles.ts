@@ -131,7 +131,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
       const states = statesByArticleId.get(row.articleId);
       for (const state of states) {
         // Only push if not already present
-        if (!article.States.some((s) => s.id === state.id)) {
+        if (!article.States.some((s: any) => s.id === state.id)) {
           article.States.push(state);
         }
         // add comma separated abbreviation
@@ -173,13 +173,13 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
   let articlesArrayGrouped = Array.from(articlesMap.values());
 
   if (returnOnlyIsNotApproved) {
-    articlesArrayGrouped = articlesArrayGrouped.filter((article) => {
+    articlesArrayGrouped = articlesArrayGrouped.filter((article: any) => {
       return !article.articleIsApproved;
     });
   }
 
   if (returnOnlyIsRelevant) {
-    articlesArrayGrouped = articlesArrayGrouped.filter((article) => {
+    articlesArrayGrouped = articlesArrayGrouped.filter((article: any) => {
       return article.ArticleIsRelevant;
     });
   }
@@ -198,25 +198,23 @@ router.get("/approved", authenticateToken, async (req: Request, res: Response) =
     `- articlesArray.length (before filtering): ${articlesArray.length}`
   );
 
-  const approvedArticlesArray = articlesArray.filter((article) =>
+  const approvedArticlesArray = articlesArray.filter((article: any) =>
     article.ArticleApproveds?.some(
-      (entry) => entry.isApproved === true || entry.isApproved === 1
+      (entry: any) => entry.isApproved === true || entry.isApproved === 1
     )
   );
 
-  const approvedArticlesArrayModified = approvedArticlesArray.map((article) => {
+  const approvedArticlesArrayModified = approvedArticlesArray.map((article: any) => {
     const isSubmitted =
       article.ArticleReportContracts.length > 0 ? "Yes" : "No";
     const articleHasBeenAcceptedByAll = article.ArticleReportContracts.every(
-      (contract) => contract.articleAcceptedByCpsc === 1
+      (contract: any) => contract.articleAcceptedByCpsc === 1
     );
     let stateAbbreviation = "";
     if (article.States?.length === 1) {
       stateAbbreviation = article.States[0].abbreviation;
     } else if (article.States?.length > 1) {
-      stateAbbreviation = article.States.map(
-        (state) => state.abbreviation
-      ).join(", ");
+      stateAbbreviation = article.States.map((state: any) => state.abbreviation).join(", ");
     }
     return {
       ...article,
@@ -407,6 +405,12 @@ router.post(
   async (req: Request, res: Response) => {
     const { articleId } = req.params;
     const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        result: false,
+        message: "Authentication required",
+      });
+    }
     const existingRecord = await ArticleIsRelevant.findOne({
       where: { articleId },
     });
@@ -480,6 +484,12 @@ router.post("/approve/:articleId", authenticateToken, async (req: Request, res: 
     approvedStatus,
   } = req.body;
   const user = req.user;
+  if (!user) {
+    return res.status(401).json({
+      result: false,
+      message: "Authentication required",
+    });
+  }
 
   logger.info(`articleId ${articleId}: ${headlineForPdfReport}`);
   logger.info(`approvedStatus: ${approvedStatus}`);
@@ -551,7 +561,7 @@ router.get("/summary-statistics", authenticateToken, async (_req: Request, res: 
   let articlesSinceLastThursday20hEst = 0;
   const lastThursday20hEst = getLastThursdayAt20hInNyTimeZone();
 
-  articlesArray.map((article) => {
+  articlesArray.map((article: any) => {
     const articleCreatedAtDate = new Date(article.createdAt);
     if (articleCreatedAtDate >= lastThursday20hEst) {
       articlesSinceLastThursday20hEst++;
@@ -561,11 +571,11 @@ router.get("/summary-statistics", authenticateToken, async (_req: Request, res: 
   // Article count with states
   const articlesArrayIncludeStates = await sqlQueryArticlesWithStates();
   const articlesArrayWithStatesSubset = articlesArrayIncludeStates.filter(
-    (article) => article.stateId
+    (article: any) => article.stateId
   );
   const uniqueArticleIdsWithStatesSubset = [
     ...new Set(
-      articlesArrayWithStatesSubset.map((article) => article.articleId)
+      articlesArrayWithStatesSubset.map((article: any) => article.articleId)
     ),
   ];
 
@@ -573,21 +583,21 @@ router.get("/summary-statistics", authenticateToken, async (_req: Request, res: 
   const articlesArrayApproved = await sqlQueryArticlesApproved();
 
   const uniqueArticleIdsApprovedSubset = [
-    ...new Set(articlesArrayApproved.map((article) => article.articleId)),
+    ...new Set(articlesArrayApproved.map((article: any) => article.articleId)),
   ];
 
   const articlesInReportArray = await sqlQueryArticlesReport();
 
   // Get all articleIds from articles in report
-  const articleIdsInReport = [];
-  articlesInReportArray.map((article) => {
+  const articleIdsInReport: Array<number | string> = [];
+  articlesInReportArray.map((article: any) => {
     if (article.reportId) {
       articleIdsInReport.push(article.articleId);
     }
   });
 
-  let approvedButNotInReport = [];
-  articlesArrayApproved.map((article) => {
+  let approvedButNotInReport: any[] = [];
+  articlesArrayApproved.map((article: any) => {
     if (!articleIdsInReport.includes(article.articleId)) {
       approvedButNotInReport.push(article);
     }
@@ -631,10 +641,22 @@ router.post("/add-article", authenticateToken, async (req: Request, res: Respons
   logger.info(`kmNotes: ${kmNotes}`);
 
   const user = req.user;
+  if (!user) {
+    return res.status(401).json({
+      result: false,
+      message: "Authentication required",
+    });
+  }
 
   const entityWhoFoundArticleObj = await EntityWhoFoundArticle.findOne({
     where: { userId: user.id },
   });
+  if (!entityWhoFoundArticleObj) {
+    return res.status(404).json({
+      result: false,
+      message: `No EntityWhoFoundArticle found for userId ${user.id}`,
+    });
+  }
 
   const newArticle = await Article.create({
     publicationName,
@@ -701,6 +723,12 @@ router.post(
     const { articleId } = req.params;
     const { isBeingReviewed } = req.body;
     const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        result: false,
+        message: "Authentication required",
+      });
+    }
 
     logger.info(`articleId ${articleId}: ${isBeingReviewed}`);
 
@@ -773,13 +801,13 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
 
   // Step 2: Filter articles
   // Filter in JavaScript based on related tables
-  const articlesArrayFilteredNoAi = articlesArray.filter((article) => {
+  const articlesArrayFilteredNoAi = articlesArray.filter((article: any) => {
     // Filter out not approved if requested
     if (
       returnOnlyIsNotApproved &&
       article.ArticleApproveds &&
       article.ArticleApproveds.some(
-        (entry) => entry.isApproved === true || entry.isApproved === 1
+        (entry: any) => entry.isApproved === true || entry.isApproved === 1
       )
     ) {
       return false;
@@ -789,7 +817,7 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
     if (
       returnOnlyIsRelevant &&
       article.ArticleIsRelevants &&
-      article.ArticleIsRelevants.some((entry) => entry.isRelevant !== null)
+      article.ArticleIsRelevants.some((entry: any) => entry.isRelevant !== null)
     ) {
       return false;
     }
@@ -814,7 +842,7 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
   }
 
   const articlesIdArray = articlesArrayFilteredNoAi.map(
-    (article) => article.id
+    (article: any) => article.id
   );
 
   const articlesAndAiScores = await sqlQueryArticlesAndAiScores(
@@ -822,9 +850,9 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
     entityWhoCategorizedArticleId01
   );
   const articlesArrayFilteredWithSemanticScorer = articlesArrayFilteredNoAi.map(
-    (article) => {
+    (article: any) => {
       const aiScore = articlesAndAiScores.find(
-        (score) => score.articleId === article.id
+        (score: any) => score.articleId === article.id
       );
       return {
         ...article,
@@ -853,10 +881,10 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
     );
 
   const articlesArrayWithBothAiScores =
-    articlesArrayFilteredWithSemanticScorer.map((article) => {
+    articlesArrayFilteredWithSemanticScorer.map((article: any) => {
       const locationClassifierScore =
         articlesAndLocationClassifierScoresArray.find(
-          (score) => score.articleId === article.id
+          (score: any) => score.articleId === article.id
         );
       return {
         ...article,
@@ -866,19 +894,19 @@ router.post("/with-ratings", authenticateToken, async (req: Request, res: Respon
     });
 
   // 🔹 Step 3: Build final article objects
-  const finalArticles = articlesArrayWithBothAiScores.map((article) => {
+  const finalArticles = articlesArrayWithBothAiScores.map((article: any) => {
     const statesStringCommaSeparated = article.States.map(
-      (state) => state.name
+      (state: any) => state.name
     ).join(", ");
 
     let isRelevant = true;
-    if (article.ArticleIsRelevants.every((entry) => entry.isRelevant === 0)) {
+    if (article.ArticleIsRelevants.every((entry: any) => entry.isRelevant === 0)) {
       isRelevant = false;
     }
     const isApproved =
       article.ArticleApproveds &&
       article.ArticleApproveds.some(
-        (entry) => entry.isApproved === true || entry.isApproved === 1
+        (entry: any) => entry.isApproved === true || entry.isApproved === 1
       );
 
     let requestQueryString = "";
@@ -950,13 +978,13 @@ router.post(
         await createArticlesApprovedArray(dateRequestsLimit);
 
       // Count how many times each requestId appears in requestIdArray
-      const countMap = {};
+      const countMap: Record<string, number> = {};
       for (const id of requestIdArray) {
         countMap[id] = (countMap[id] || 0) + 1;
       }
 
       // Add countOfApprovedArticles to each request in the array
-      const requestsArrayWithCounts = requestsArray.map((request) => ({
+      const requestsArrayWithCounts = requestsArray.map((request: any) => ({
         ...request,
         // date: request.createdAt,
         countOfApprovedArticles: countMap[request.id] || 0,
@@ -964,7 +992,7 @@ router.post(
 
       // Filter out requests with no approved articles
       const filteredRequestsArray = requestsArrayWithCounts.filter(
-        (request) => {
+        (request: any) => {
           // if (request.id === 6002) {
           //   logger.info(request);
           // }
@@ -974,7 +1002,7 @@ router.post(
 
       // Sort by count descending
       const sortedRequestsArray = filteredRequestsArray.sort(
-        (a, b) => b.countOfApprovedArticles - a.countOfApprovedArticles
+        (a: any, b: any) => b.countOfApprovedArticles - a.countOfApprovedArticles
       );
 
       // const outputFilePath = path.join(
@@ -999,7 +1027,7 @@ router.post(
 // GET /articles/test
 router.get("/test-sql", authenticateToken, async (_req: Request, res: Response) => {
   const articlesArray = await sqlQueryArticlesForWithRatingsRoute(null, null);
-  const articleIdArray = articlesArray.map((article) => article.id);
+  const articleIdArray = articlesArray.map((article: any) => article.id);
 
   // AI 01 : NewsNexusSemanticScorer02
   // AI 02 : NewsNexusClassifierLocationScorer01
@@ -1017,9 +1045,9 @@ router.get("/test-sql", authenticateToken, async (_req: Request, res: Response) 
     articleIdArray,
     entityWhoCategorizedArticleId
   );
-  const articlesArrayModified = articlesArray.map((article) => {
+  const articlesArrayModified = articlesArray.map((article: any) => {
     const aiScore = articlesAndAiScores.find(
-      (score) => score.articleId === article.id
+      (score: any) => score.articleId === article.id
     );
     return {
       ...article,
