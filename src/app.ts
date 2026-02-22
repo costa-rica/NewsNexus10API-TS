@@ -34,6 +34,12 @@ function mountLegacyRouters(): void {
     return;
   }
 
+  // newsnexus10db exports model classes that must be initialized before first query.
+  // Keep this lazy so smoke tests with legacy routers disabled avoid DB boot side effects.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { initModels } = require('newsnexus10db');
+  initModels();
+
   const mounts: Array<{ prefix: string; modulePath: string }> = [
     { prefix: '/', modulePath: './routes/index' },
     { prefix: '/users', modulePath: './routes/users' },
