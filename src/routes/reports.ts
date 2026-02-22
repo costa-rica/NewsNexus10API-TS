@@ -1,5 +1,7 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+
+const router = express.Router();
 const {
   Report,
   Article,
@@ -26,7 +28,7 @@ const { DateTime } = require("luxon");
 const logger = require("../modules/logger");
 
 // 🔹 GET /reports/table
-router.get("/table", authenticateToken, async (req, res) => {
+router.get("/table", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /reports/table`);
 
   const reports = await Report.findAll({
@@ -61,7 +63,7 @@ router.get("/table", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /reports - Return reports grouped by crName with full report and ARC data
-router.get("/", authenticateToken, async (req, res) => {
+router.get("/", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /reports`);
 
   try {
@@ -106,7 +108,7 @@ router.get("/", authenticateToken, async (req, res) => {
     );
 
     res.json({ reportsArrayByCrName });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error generating new reports list:", error);
     res.status(500).json({
       result: false,
@@ -117,7 +119,7 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /reports/create: Create a new report
-router.post("/create", authenticateToken, async (req, res) => {
+router.post("/create", authenticateToken, async (req: Request, res: Response) => {
   const { articlesIdArrayForReport } = req.body; // if this is not set we only make report of articles that are not already in a report
   logger.info(
     `- in POST /reports/create - articlesIdArrayForReport: ${articlesIdArrayForReport}`
@@ -227,7 +229,7 @@ router.post("/create", authenticateToken, async (req, res) => {
     await report.save();
 
     res.json({ message: "CSV created", zipFilename });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       error: `Error creating report: ${error.message}`,
     });
@@ -235,7 +237,7 @@ router.post("/create", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /reports/list - Get Report List
-router.get("/list", authenticateToken, async (req, res) => {
+router.get("/list", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /reports/list`);
 
   try {
@@ -255,7 +257,7 @@ router.get("/list", authenticateToken, async (req, res) => {
     // logger.info(`Found ${zipFiles.length} backup files.`);
 
     res.json({ result: true, reports: zipFiles });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error retrieving report list:", error);
     res.status(500).json({
       result: false,
@@ -266,7 +268,7 @@ router.get("/list", authenticateToken, async (req, res) => {
 });
 
 // 🔹 DELETE /reports/:reportId - Delete Report
-router.delete("/:reportId", authenticateToken, async (req, res) => {
+router.delete("/:reportId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in DELETE /reports/${req.params.reportId}`);
 
   try {
@@ -291,7 +293,7 @@ router.delete("/:reportId", authenticateToken, async (req, res) => {
     }
 
     res.json({ result: true, message: "Report deleted successfully." });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error deleting report:", error);
     res.status(500).json({
       result: false,
@@ -302,7 +304,7 @@ router.delete("/:reportId", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /reports/download/:reportId - Download Report
-router.get("/download/:reportId", authenticateToken, async (req, res) => {
+router.get("/download/:reportId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in GET /reports/download/${req.params.reportId}`);
 
   const reportId = req.params.reportId;
@@ -349,7 +351,7 @@ router.get("/download/:reportId", authenticateToken, async (req, res) => {
         res.status(500).json({ result: false, message: "Error sending file." });
       }
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error processing request:", error);
     res.status(500).json({
       result: false,
@@ -363,7 +365,7 @@ router.get("/download/:reportId", authenticateToken, async (req, res) => {
 router.post(
   "/update-submitted-to-client-date/:reportId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info(
       `- in POST /reports/update-submitted-to-client-date/${req.params.reportId}`
     );
@@ -387,7 +389,7 @@ router.post(
         result: true,
         message: "Submissions status updated successfully.",
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error updating submissions status:", error);
       res.status(500).json({
         result: false,
@@ -402,7 +404,7 @@ router.post(
 router.post(
   "/toggle-article-rejection/:articleReportContractId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info(
       `- in POST /reports/toggle-article-rejection/${req.params.articleReportContractId}`
     );
@@ -446,7 +448,7 @@ router.post(
 router.post(
   "/update-article-report-reference-number/:articleReportContractId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info(
       `- in POST /reports/update-article-report-reference-number/${req.params.articleReportContractId}`
     );
@@ -478,7 +480,7 @@ router.post(
 );
 
 // GET /reports/recreate/:reportId
-router.get("/recreate/:reportId", authenticateToken, async (req, res) => {
+router.get("/recreate/:reportId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in GET /reports/recreate/${req.params.reportId}`);
 
   const reportId = req.params.reportId;
@@ -562,7 +564,7 @@ router.get("/recreate/:reportId", authenticateToken, async (req, res) => {
         state,
         text: approvedArticleObj.textForPdfReport,
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.info(
         `Error processing article id ${approvedArticleObj.id}: ${error}`
       );
@@ -631,4 +633,4 @@ router.get("/recreate/:reportId", authenticateToken, async (req, res) => {
 // 	// we will use the articleNewState as the value in the
 // });
 
-module.exports = router;
+export = router;

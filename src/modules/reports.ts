@@ -1,16 +1,27 @@
-const fs = require("fs");
-const path = require("path");
-const { Parser } = require("json2csv");
-const PDFDocument = require("pdfkit");
-const archiver = require("archiver");
-const ExcelJS = require("exceljs");
-const { convertJavaScriptDateToTimezoneString } = require("./common");
-// const { Op } = require("sequelize");
-const { Report } = require("newsnexus10db");
-// const { DateTime } = require("luxon");
-const logger = require("./logger");
+import fs from 'fs';
+import path from 'path';
+import { Parser } from 'json2csv';
+import PDFDocument from 'pdfkit';
+import archiver from 'archiver';
+import ExcelJS from 'exceljs';
+import { Report } from 'newsnexus10db';
+import { convertJavaScriptDateToTimezoneString } from './common';
+import logger from './logger';
 
-async function createXlsxForReport(dataArray, excelFilename = false) {
+type ReportRow = {
+  refNumber: string | number;
+  submitted: string | Date;
+  headline: string;
+  publication: string;
+  datePublished: string | Date;
+  state: string;
+  text: string;
+};
+
+async function createXlsxForReport(
+  dataArray: ReportRow[],
+  excelFilename: string | false = false
+): Promise<string> {
   logger.info(` 🔹 createXlsxForReport`);
   const outputDir = process.env.PATH_PROJECT_RESOURCES_REPORTS;
   if (!outputDir) {
@@ -70,13 +81,13 @@ async function createXlsxForReport(dataArray, excelFilename = false) {
     await workbook.xlsx.writeFile(filePath);
     logger.info("---> finished createXlsxForReport");
     return fileName;
-  } catch (error) {
+  } catch (error: any) {
     logger.error(`Error creating XLSX file: ${error.message}`);
     throw error;
   }
 }
 
-function createCsvForReport(dataArray) {
+function createCsvForReport(dataArray: ReportRow[]): string {
   const fields = [
     { label: "Ref #", value: "refNumber" },
     { label: "Submitted", value: "submitted" },
@@ -116,7 +127,7 @@ function createCsvForReport(dataArray) {
   return fileName;
 }
 
-function createReportPdfFiles(dataArray) {
+function createReportPdfFiles(dataArray: ReportRow[]): string {
   const outputDir = process.env.PATH_PROJECT_RESOURCES_REPORTS;
   if (!outputDir) {
     throw new Error(
@@ -152,7 +163,7 @@ function createReportPdfFiles(dataArray) {
       },
       { label: "Headline", value: article.headline },
       { label: "Publication", value: article.publication },
-      { label: "Date", value: article.datePublished.toLocaleDateString() },
+      { label: "Date", value: new Date(article.datePublished).toLocaleDateString() },
       { label: "State", value: article.state },
       { label: "Text", value: article.text },
     ];
@@ -172,7 +183,10 @@ function createReportPdfFiles(dataArray) {
   return pdfOutputDir;
 }
 
-function createReportZipFile(csvFilename, zipFilename) {
+function createReportZipFile(
+  csvFilename: string,
+  zipFilename: string
+): Promise<string> {
   const outputDir = process.env.PATH_PROJECT_RESOURCES_REPORTS;
   if (!outputDir) {
     throw new Error(
@@ -207,7 +221,7 @@ function createReportZipFile(csvFilename, zipFilename) {
       }
     });
 
-    archive.on("error", (err) => reject(err));
+    archive.on("error", (err: Error) => reject(err));
     archive.pipe(output);
 
     archive.file(path.join(outputDir, csvFilename), { name: csvFilename });
@@ -217,7 +231,7 @@ function createReportZipFile(csvFilename, zipFilename) {
   });
 }
 
-async function getDateOfLastSubmittedReport() {
+async function getDateOfLastSubmittedReport(): Promise<Date | null> {
   try {
     const latestReport = await Report.findOne({
       order: [["createdAt", "DESC"]],
@@ -242,13 +256,13 @@ async function getDateOfLastSubmittedReport() {
       adjusted.setHours(20, 0, 0, 0);
       return adjusted;
     }
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in getDateOfLastSubmittedReport:", error);
     throw error;
   }
 }
 
-module.exports = {
+export {
   createCsvForReport,
   createReportPdfFiles,
   createReportZipFile,

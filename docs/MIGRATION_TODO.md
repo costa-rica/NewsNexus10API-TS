@@ -115,9 +115,9 @@ Stop point E - build and auth endpoint gate
 
 - [x] Migrate `src/modules/queriesSql.js` with explicit row interfaces.
 - [x] Migrate `src/routes/articles.js` in slices.
-- [ ] Migrate `src/routes/reports.js` and report generators.
+- [x] Migrate `src/routes/reports.js` and report generators.
 - [x] Add tests for response contract stability (`articles`).
-- [ ] Add tests for response contract stability (`reports`).
+- [x] Add tests for response contract stability (`reports`).
 
 Stop point F - build and contract endpoint gate
 
@@ -130,6 +130,7 @@ Stop point F - build and contract endpoint gate
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
 - Pass condition: target article/report endpoints return expected status and keys.
+- [x] Stop point F completed.
 
 ## 7. Phase 6 - Analysis and LLM routes
 
@@ -198,7 +199,7 @@ Stop point I - final gate
 - [x] `/tests/smoke`
 - [x] `/tests/users`
 - [x] `/tests/articles`
-- [ ] `/tests/reports`
+- [x] `/tests/reports`
 - [ ] `/tests/analysis`
 - [ ] `/tests/admin`
 - [x] `/tests/news-orgs`
