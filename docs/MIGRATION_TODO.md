@@ -180,7 +180,7 @@ Stop point H - build and admin endpoint gate
 - [x] Fix resulting errors.
 - [x] Turn on full `strict` mode.
 - [x] Remove leftover `.js` files or keep only intentional ones.
-- [ ] Remove temporary migration shims and dead code.
+- [x] Remove temporary migration shims and dead code.
 
 Stop point I - final gate
 
@@ -193,6 +193,7 @@ Stop point I - final gate
 3. Run endpoint regression.
 - Command: `npm run test:endpoints`
 - Pass condition: all endpoint smoke/contract checks pass.
+- [x] Stop point I completed.
 
 ## 10. Testing directory plan
 
