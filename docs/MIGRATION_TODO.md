@@ -4,16 +4,16 @@ This checklist is organized into migration phases with stop points so we validat
 
 ## 1. Phase 0 - Project bootstrap and test harness
 
-- [ ] Initialize Node project files for the TS repo (`package.json`, `.env.example`, `.gitignore`).
-- [ ] Add TypeScript + Jest toolchain dependencies.
-- [ ] Add scripts in `package.json`.
-- [ ] Add `tsconfig.json` with incremental migration settings (`allowJs: true`, `strict: false` initially).
-- [ ] Add Jest config for TS + Node runtime.
-- [ ] Keep tests at root in `/tests`.
-- [ ] Add initial test folders:
-- [ ] `/tests/smoke`
-- [ ] `/tests/helpers`
-- [ ] Add first smoke test file for app boot.
+- [x] Initialize Node project files for the TS repo (`package.json`, `.env.example`, `.gitignore`).
+- [x] Add TypeScript + Jest toolchain dependencies.
+- [x] Add scripts in `package.json`.
+- [x] Add `tsconfig.json` with incremental migration settings (`allowJs: true`, `strict: false` initially).
+- [x] Add Jest config for TS + Node runtime.
+- [x] Keep tests at root in `/tests`.
+- [x] Add initial test folders:
+- [x] `/tests/smoke`
+- [x] `/tests/helpers`
+- [x] Add first smoke test file for app boot.
 
 Stop point A - build and test gate
 
@@ -26,15 +26,16 @@ Stop point A - build and test gate
 3. Run endpoint smoke check.
 - Command: `npm run test:endpoints` (or equivalent script using supertest)
 - Pass condition: health/index endpoint returns expected status.
+- [x] Stop point A completed.
 
 ## 2. Phase 1 - App shell migration
 
-- [ ] Migrate entry points first:
-- [ ] `src/server.js` -> `src/server.ts`
-- [ ] `src/app.js` -> `src/app.ts`
-- [ ] Add Express request augmentation for `req.user` in a global type file.
+- [x] Migrate entry points first:
+- [x] `src/server.js` -> `src/server.ts`
+- [x] `src/app.js` -> `src/app.ts`
+- [x] Add Express request augmentation for `req.user` in a global type file.
 - [ ] Add centralized env loader with typed config.
-- [ ] Ensure router mounting works exactly as in JS app.
+- [x] Ensure router mounting works exactly as in JS app.
 
 Stop point B - build and endpoint gate
 
@@ -47,15 +48,16 @@ Stop point B - build and endpoint gate
 3. Run regression smoke test.
 - Command: `npm test`
 - Pass condition: all Phase 0 tests still pass.
+- [x] Stop point B completed.
 
 ## 3. Phase 2 - Foundational utilities and middleware
 
 - [ ] Migrate utility modules with low domain coupling.
 - [ ] Migrate middleware:
-- [ ] `src/middleware/fileSecurity.js`
-- [ ] `src/middleware/rateLimiting.js`
-- [ ] `src/middleware/globalSecurity.js`
-- [ ] Add unit tests for sanitization, file path validation, and rate-limit middleware behavior.
+- [x] `src/middleware/fileSecurity.js`
+- [x] `src/middleware/rateLimiting.js`
+- [x] `src/middleware/globalSecurity.js`
+- [x] Add unit tests for sanitization, file path validation, and rate-limit middleware behavior.
 
 Stop point C - build and middleware endpoint gate
 
@@ -63,11 +65,12 @@ Stop point C - build and middleware endpoint gate
 - Command: `npm run build`
 - Pass condition: migrated middleware compiles.
 2. Run focused tests.
-- Command: `npm test -- --testPathPattern=tests/smoke|tests/middleware`
+- Command: `npm test -- --testPathPatterns="tests/smoke|tests/middleware"`
 - Pass condition: middleware tests pass.
 3. Run endpoint tests for routes using middleware.
 - Command: `npm run test:endpoints`
 - Pass condition: authenticated and unauthenticated behaviors still match expectations.
+- [x] Stop point C completed.
 
 ## 4. Phase 3 - External adapters and news org modules
 
@@ -82,7 +85,7 @@ Stop point D - build and integration endpoint gate
 - Command: `npm run build`
 - Pass condition: all adapter modules compile.
 2. Run adapter tests.
-- Command: `npm test -- --testPathPattern=tests/news-orgs|tests/smoke`
+- Command: `npm test -- --testPathPatterns="tests/news-orgs|tests/smoke"`
 - Pass condition: parser and request-shaping tests pass.
 3. Run endpoint tests for Google RSS routes.
 - Command: `npm run test:endpoints`
@@ -100,7 +103,7 @@ Stop point E - build and auth endpoint gate
 - Command: `npm run build`
 - Pass condition: auth and users modules compile.
 2. Run auth tests.
-- Command: `npm test -- --testPathPattern=tests/users|tests/smoke`
+- Command: `npm test -- --testPathPatterns="tests/users|tests/smoke"`
 - Pass condition: auth and users tests pass.
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
@@ -119,7 +122,7 @@ Stop point F - build and contract endpoint gate
 - Command: `npm run build`
 - Pass condition: SQL-heavy modules compile.
 2. Run contract tests.
-- Command: `npm test -- --testPathPattern=tests/articles|tests/reports|tests/smoke`
+- Command: `npm test -- --testPathPatterns="tests/articles|tests/reports|tests/smoke"`
 - Pass condition: JSON shape assertions pass for key endpoints.
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
@@ -138,7 +141,7 @@ Stop point G - build and analysis endpoint gate
 - Command: `npm run build`
 - Pass condition: analysis modules compile without `any` leaks in new code.
 2. Run analysis tests.
-- Command: `npm test -- --testPathPattern=tests/analysis|tests/smoke`
+- Command: `npm test -- --testPathPatterns="tests/analysis|tests/smoke"`
 - Pass condition: LLM/state assigner/deduper tests pass.
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
@@ -157,7 +160,7 @@ Stop point H - build and admin endpoint gate
 - Command: `npm run build`
 - Pass condition: admin modules compile.
 2. Run admin tests.
-- Command: `npm test -- --testPathPattern=tests/admin|tests/smoke`
+- Command: `npm test -- --testPathPatterns="tests/admin|tests/smoke"`
 - Pass condition: backup/import/delete tests pass.
 3. Run endpoint tests.
 - Command: `npm run test:endpoints`
@@ -187,25 +190,25 @@ Stop point I - final gate
 
 ## 10. Testing directory plan
 
-- [ ] Keep root-level test directory as source of truth: `/tests`.
+- [x] Keep root-level test directory as source of truth: `/tests`.
 - [ ] Add these folders over time:
-- [ ] `/tests/smoke`
+- [x] `/tests/smoke`
 - [ ] `/tests/users`
 - [ ] `/tests/articles`
 - [ ] `/tests/reports`
 - [ ] `/tests/analysis`
 - [ ] `/tests/admin`
 - [ ] `/tests/news-orgs`
-- [ ] `/tests/middleware`
-- [ ] `/tests/helpers`
+- [x] `/tests/middleware`
+- [x] `/tests/helpers`
 
 ## 11. Suggested minimum npm scripts
 
-- [ ] `build`: compile TypeScript.
-- [ ] `test`: run Jest suite.
-- [ ] `test:watch`: run Jest in watch mode.
-- [ ] `test:endpoints`: run endpoint smoke/contract tests under `/tests`.
-- [ ] `dev`: start app in TS dev mode.
+- [x] `build`: compile TypeScript.
+- [x] `test`: run Jest suite.
+- [x] `test:watch`: run Jest in watch mode.
+- [x] `test:endpoints`: run endpoint smoke/contract tests under `/tests`.
+- [x] `dev`: start app in TS dev mode.
 
 ## 12. Working agreement for each PR/step
 
