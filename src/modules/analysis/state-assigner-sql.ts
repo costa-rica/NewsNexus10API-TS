@@ -1,5 +1,13 @@
-const { sequelize } = require("newsnexus10db");
-const logger = require("../logger");
+import { sequelize } from 'newsnexus10db';
+import { QueryTypes } from 'sequelize';
+import logger from '../logger';
+
+const sequelizeAny = sequelize as any;
+
+type StateAssignerSqlOptions = {
+  includeNullState?: boolean;
+  targetArticleThresholdDaysOld?: number;
+};
 
 /**
  * Query articles with their state assignments from ArticleStateContracts02
@@ -11,8 +19,8 @@ const logger = require("../logger");
 async function sqlQueryArticlesWithStateAssignments({
   includeNullState,
   targetArticleThresholdDaysOld,
-}) {
-  const replacements = {};
+}: StateAssignerSqlOptions): Promise<Array<Record<string, any>>> {
+  const replacements: Record<string, unknown> = {};
   const whereClauses = [];
 
   // Filter based on includeNullState parameter
@@ -61,9 +69,9 @@ async function sqlQueryArticlesWithStateAssignments({
     `Executing sqlQueryArticlesWithStateAssignments with includeNullState: ${includeNullState}, targetArticleThresholdDaysOld: ${targetArticleThresholdDaysOld ?? "not provided"}`
   );
 
-  const results = await sequelize.query(sql, {
+  const results = await sequelizeAny.query(sql, {
     replacements,
-    type: sequelize.QueryTypes.SELECT,
+    type: QueryTypes.SELECT,
   });
 
   logger.info(`Found ${results.length} articles with state assignments`);
@@ -71,6 +79,6 @@ async function sqlQueryArticlesWithStateAssignments({
   return results;
 }
 
-module.exports = {
+export {
   sqlQueryArticlesWithStateAssignments,
 };

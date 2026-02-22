@@ -1,6 +1,11 @@
-const { sequelize } = require("newsnexus10db");
+import { sequelize } from 'newsnexus10db';
+import { QueryTypes } from 'sequelize';
 
-async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract() {
+const sequelizeAny = sequelize as any;
+
+async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract(): Promise<
+  Array<Record<string, any>>
+> {
   const sql = `
     SELECT
       a.id AS "articleId",
@@ -37,11 +42,11 @@ async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract()
     ORDER BY a.id;
   `;
 
-  const flatResults = await sequelize.query(sql, {
-    type: sequelize.QueryTypes.SELECT,
+  const flatResults = await sequelizeAny.query(sql, {
+    type: QueryTypes.SELECT,
   });
 
-  const articlesMap = new Map();
+  const articlesMap = new Map<number, any>();
 
   for (const row of flatResults) {
     const {
@@ -131,6 +136,6 @@ async function sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract()
   return Array.from(articlesMap.values());
 }
 
-module.exports = {
+export {
   sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract,
 };

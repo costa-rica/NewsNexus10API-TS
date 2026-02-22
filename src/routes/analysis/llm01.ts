@@ -1,14 +1,16 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+import axios from 'axios';
+import fs from 'fs/promises';
+import path from 'path';
+
+const router = express.Router();
 const {
   Article,
   ArtificialIntelligence,
   EntityWhoCategorizedArticle,
   ArticleEntityWhoCategorizedArticleContracts02,
 } = require("newsnexus10db");
-const axios = require("axios");
-const fs = require("fs").promises;
-const path = require("path");
 const { scrapeArticle } = require("../../modules/analysis/scraper");
 const { authenticateToken } = require("../../modules/userAuthentication");
 const logger = require("../../modules/logger");
@@ -16,7 +18,7 @@ const logger = require("../../modules/logger");
  * Helper function to save AI response to file (optional/precautionary)
  * Errors are logged but don't affect the main flow
  */
-async function saveResponseToFile(articleId, aiResponse) {
+async function saveResponseToFile(articleId: string, aiResponse: any) {
   try {
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     const fileName = `${articleId}_${timestamp}.json`;
@@ -30,7 +32,7 @@ async function saveResponseToFile(articleId, aiResponse) {
     await fs.writeFile(filePath, JSON.stringify(aiResponse, null, 2), "utf-8");
     logger.info(`Response saved to: ${filePath}`);
     return { success: true, filePath };
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error saving response to file:", error);
     return { success: false, error: error.message };
   }
@@ -40,7 +42,11 @@ async function saveResponseToFile(articleId, aiResponse) {
  * Helper function to save parsed AI response to database
  * Stores key-value pairs in ArticleEntityWhoCategorizedArticleContracts02
  */
-async function saveResponseToDatabase(articleId, aiResponse, scrapingStatus) {
+async function saveResponseToDatabase(
+  articleId: string,
+  aiResponse: any,
+  scrapingStatus: string
+) {
   // Step 1: Look up "Open AI 4o mini API" entity
   const aiModel = await ArtificialIntelligence.findOne({
     where: {
@@ -81,7 +87,7 @@ async function saveResponseToDatabase(articleId, aiResponse, scrapingStatus) {
   let parsedContent;
   try {
     parsedContent = JSON.parse(aiContent);
-  } catch (error) {
+  } catch (error: any) {
     throw new Error(`Failed to parse AI response as JSON: ${error.message}`);
   }
 
@@ -103,7 +109,7 @@ async function saveResponseToDatabase(articleId, aiResponse, scrapingStatus) {
   // Step 4: Create new records for each key-value pair
   const recordsToCreate = [];
   for (const [key, value] of Object.entries(parsedContent)) {
-    const record = {
+    const record: Record<string, any> = {
       articleId: parseInt(articleId),
       entityWhoCategorizesId: entityWhoCategorizesId,
       key: key,
@@ -153,20 +159,21 @@ async function saveResponseToDatabase(articleId, aiResponse, scrapingStatus) {
 }
 
 // 🔹 POST /analysis/llm01/:articleId
-router.post("/:articleId", authenticateToken, async (req, res) => {
+router.post("/:articleId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in POST /analysis/llm01/:articleId`);
 
   try {
     const { articleId } = req.params;
-    logger.info(`articleId: ${articleId}`);
+    const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
+    logger.info(`articleId: ${normalizedArticleId}`);
 
     // Step 1: Get article from database
-    const article = await Article.findByPk(articleId);
+    const article = await Article.findByPk(normalizedArticleId);
 
     if (!article) {
       return res.status(404).json({
         result: false,
-        message: `Article not found with ID: ${articleId}`,
+        message: `Article not found with ID: ${normalizedArticleId}`,
       });
     }
 
@@ -188,7 +195,7 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
 
     try {
       promptTemplate = await fs.readFile(templatePath, "utf-8");
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error reading template file:", error);
       return res.status(500).json({
         result: false,
@@ -250,7 +257,7 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
 
       aiResponse = response.data;
       logger.info("OpenAI API response received");
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error calling OpenAI API:", error.message);
       aiError = error.message;
 
@@ -266,14 +273,14 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
     let dbSaveResult;
     try {
       dbSaveResult = await saveResponseToDatabase(
-        articleId,
+        normalizedArticleId,
         aiResponse,
         scrapingStatus
       );
       logger.info(
         `Database save successful: ${dbSaveResult.createdCount} records created`
       );
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error saving to database:", error);
       // Database save failure is a critical error
       return res.status(500).json({
@@ -285,7 +292,7 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
     }
 
     // Step 7: Save response to file (optional/precautionary)
-    const fileSaveResult = await saveResponseToFile(articleId, aiResponse);
+    const fileSaveResult = await saveResponseToFile(normalizedArticleId, aiResponse);
 
     // Step 8: Return response
     res.status(200).json({
@@ -308,7 +315,7 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
         error: fileSaveResult.error || null,
       },
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in POST /analysis/llm01/:articleId:", error);
     res.status(500).json({
       result: false,
@@ -319,20 +326,21 @@ router.post("/:articleId", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /analysis/llm01/scrape/:articleId (Test endpoint)
-router.post("/scrape/:articleId", authenticateToken, async (req, res) => {
+router.post("/scrape/:articleId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in POST /analysis/llm01/scrape/:articleId`);
 
   try {
     const { articleId } = req.params;
-    logger.info(`articleId: ${articleId}`);
+    const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
+    logger.info(`articleId: ${normalizedArticleId}`);
 
     // Step 1: Get article from database
-    const article = await Article.findByPk(articleId);
+    const article = await Article.findByPk(normalizedArticleId);
 
     if (!article) {
       return res.status(404).json({
         result: false,
-        message: `Article not found with ID: ${articleId}`,
+        message: `Article not found with ID: ${normalizedArticleId}`,
       });
     }
 
@@ -347,7 +355,7 @@ router.post("/scrape/:articleId", authenticateToken, async (req, res) => {
 
     try {
       scrapedContent = await scrapeArticle(url);
-    } catch (err) {
+    } catch (err: any) {
       error = {
         message: err.message,
         stack: err.stack,
@@ -360,7 +368,7 @@ router.post("/scrape/:articleId", authenticateToken, async (req, res) => {
     res.status(200).json({
       result: true,
       article: {
-        id: articleId,
+        id: normalizedArticleId,
         title: title,
         url: url,
       },
@@ -372,7 +380,7 @@ router.post("/scrape/:articleId", authenticateToken, async (req, res) => {
         error: error,
       },
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in POST /analysis/llm01/scrape/:articleId:", error);
     res.status(500).json({
       result: false,
@@ -383,4 +391,4 @@ router.post("/scrape/:articleId", authenticateToken, async (req, res) => {
   }
 });
 
-module.exports = router;
+export = router;

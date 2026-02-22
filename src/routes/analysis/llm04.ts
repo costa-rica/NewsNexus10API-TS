@@ -1,5 +1,7 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+
+const router = express.Router();
 const { authenticateToken } = require("../../modules/userAuthentication");
 const {
   sqlQueryArticlesApprovedChatGptWithStatesApprovedReportContract,
@@ -12,7 +14,7 @@ const {
 const logger = require("../../modules/logger");
 
 // 🔹 GET /analysis/llm04/approved
-router.get("/approved", authenticateToken, async (req, res) => {
+router.get("/approved", authenticateToken, async (_req: Request, res: Response) => {
   logger.info("- GET /analysis/llm04/approved");
   const startTime = Date.now();
   const articlesArray =
@@ -58,10 +60,11 @@ router.get("/approved", authenticateToken, async (req, res) => {
 router.get(
   "/human-approved/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info("- GET /analysis/llm04/human-approved/:articleId");
-    const { articleId } = req.params;
-    const userId = req.user.id;
+      const { articleId } = req.params;
+      const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
+      const userId = req.user.id;
 
     try {
       // 1. Look up ArticlesApproved02 records for this articleId
@@ -72,14 +75,14 @@ router.get(
       // 2. Validate: No records found
       if (aiApprovedRecords.length === 0) {
         return res.status(404).json({
-          error: `No row for articleId ${articleId} in the ArticlesApproved02 table`,
+          error: `No row for articleId ${normalizedArticleId} in the ArticlesApproved02 table`,
         });
       }
 
       // 3. Validate: Multiple records found
       if (aiApprovedRecords.length > 1) {
         return res.status(400).json({
-          error: `Multiple rows in the ArticlesApproved02 table for the same articleId ${articleId}`,
+          error: `Multiple rows in the ArticlesApproved02 table for the same articleId ${normalizedArticleId}`,
         });
       }
 
@@ -92,7 +95,7 @@ router.get(
 
       if (relevanceRecord && relevanceRecord.isRelevant !== true) {
         return res.status(400).json({
-          error: `Article ${articleId} is marked as not relevant in ArticleIsRelevants table. To approve this article, you must first mark it as relevant - in the Articles Review Page.`,
+          error: `Article ${normalizedArticleId} is marked as not relevant in ArticleIsRelevants table. To approve this article, you must first mark it as relevant - in the Articles Review Page.`,
         });
       }
 
@@ -133,7 +136,7 @@ router.get(
       res.json({
         message: "Successfully human approved article",
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error in /human-approved/:articleId:", error);
       res.status(500).json({
         error: "Internal server error",
@@ -142,4 +145,4 @@ router.get(
   }
 );
 
-module.exports = router;
+export = router;

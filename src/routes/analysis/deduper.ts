@@ -1,5 +1,8 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+import axios from 'axios';
+
+const router = express.Router();
 const {
   ArticleReportContract,
   ArticleDuplicateAnalysis,
@@ -9,11 +12,10 @@ const {
   makeArticleApprovedsTableDictionary,
   createDeduperAnalysis,
 } = require("../../modules/analysis/deduper");
-const axios = require("axios");
 const logger = require("../../modules/logger");
 
 // 🔹 POST /deduper/report-checker-table
-router.post("/report-checker-table", authenticateToken, async (req, res) => {
+router.post("/report-checker-table", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in POST /deduper/report-checker-table`);
 
   try {
@@ -40,7 +42,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
     });
 
     // Build map, keeping only the first (latest) reference number for each articleId
-    const articleIdToRefNumberMap = {};
+    const articleIdToRefNumberMap: Record<string, string> = {};
     for (const contract of allArticleReportContracts) {
       // Only set if not already set (since we're ordering by reportId DESC, first occurrence is latest)
       if (!articleIdToRefNumberMap[contract.articleId]) {
@@ -50,7 +52,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
     }
 
     // Build the reportArticleDictionary using articleIds from the report
-    const reportArticleDictionary = {};
+    const reportArticleDictionary: Record<string, any> = {};
 
     for (const contract of articleReportContracts) {
       const articleId = contract.articleId;
@@ -77,7 +79,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
 
       // Calculate maxEmbedding and filter approvedArticlesArray by threshold
       let maxEmbedding = 0;
-      const approvedArticlesArray = [];
+      const approvedArticlesArray: any[] = [];
 
       for (const entry of duplicateAnalysisEntries) {
         const embeddingSearch = entry.embeddingSearch || 0;
@@ -121,7 +123,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
         spacerRow
       );
       logger.info("Deduper analysis Excel file created:", excelFilePath);
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Error creating deduper analysis Excel file:", error);
       // Don't fail the main request if Excel creation fails
     }
@@ -130,7 +132,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
       length: Object.keys(reportArticleDictionary).length,
       reportArticleDictionary,
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in POST /deduper/report-checker-table:", error);
     res.status(500).json({
       result: false,
@@ -141,7 +143,7 @@ router.post("/report-checker-table", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /deduper/request-job/:reportId
-router.get("/request-job/:reportId", authenticateToken, async (req, res) => {
+router.get("/request-job/:reportId", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in GET /deduper/request-job/:reportId`);
 
   try {
@@ -195,7 +197,7 @@ router.get("/request-job/:reportId", authenticateToken, async (req, res) => {
       articleCount: articleReportContracts.length,
       pythonQueuerResponse: response.data,
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in GET /deduper/request-job/:reportId:", error);
 
     // If it's an Axios error with a response, include that information
@@ -218,7 +220,7 @@ router.get("/request-job/:reportId", authenticateToken, async (req, res) => {
 });
 
 // 🔹 GET /deduper/job-list-status
-router.get("/job-list-status", authenticateToken, async (req, res) => {
+router.get("/job-list-status", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /deduper/job-list-status`);
 
   try {
@@ -245,7 +247,7 @@ router.get("/job-list-status", authenticateToken, async (req, res) => {
 
     // Return the response from Python Queuer
     res.json(response.data);
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in GET /deduper/job-list-status:", error);
 
     // If it's an Axios error with a response, include that information
@@ -271,7 +273,7 @@ router.get("/job-list-status", authenticateToken, async (req, res) => {
 router.delete(
   "/clear-article-duplicate-analyses-table",
   authenticateToken,
-  async (req, res) => {
+  async (_req: Request, res: Response) => {
     logger.info(`- in DELETE /deduper/clear-article-duplicate-analyses-table`);
 
     try {
@@ -302,7 +304,7 @@ router.delete(
         message: "Article duplicate analyses table cleared successfully",
         pythonQueuerResponse: response.data,
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.error(
         "Error in DELETE /deduper/clear-article-duplicate-analyses-table:",
         error
@@ -332,7 +334,7 @@ router.delete(
 router.get(
   "/article-duplicate-analyses-status",
   authenticateToken,
-  async (req, res) => {
+  async (_req: Request, res: Response) => {
     logger.info(`- in GET /deduper/article-duplicate-analyses-status`);
 
     try {
@@ -355,7 +357,7 @@ router.get(
           reportId: null,
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       logger.error(
         "Error in GET /deduper/article-duplicate-analyses-status:",
         error
@@ -369,4 +371,4 @@ router.get(
   }
 );
 
-module.exports = router;
+export = router;

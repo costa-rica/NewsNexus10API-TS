@@ -1,5 +1,8 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+import { QueryTypes } from 'sequelize';
+
+const router = express.Router();
 const {
   sequelize,
   ArtificialIntelligence,
@@ -11,9 +14,10 @@ const {
 } = require("newsnexus10db");
 const { authenticateToken } = require("../../modules/userAuthentication");
 const logger = require("../../modules/logger");
+const sequelizeAny = sequelize as any;
 
 // 🔹 GET /analysis/llm02/no-article-approved-rows
-router.get("/no-article-approved-rows", authenticateToken, async (req, res) => {
+router.get("/no-article-approved-rows", authenticateToken, async (_req: Request, res: Response) => {
   logger.info(`- in GET /analysis/llm02/no-article-approved-rows`);
 
   try {
@@ -36,8 +40,8 @@ router.get("/no-article-approved-rows", authenticateToken, async (req, res) => {
       LIMIT 10000;
     `;
 
-    const articles = await sequelize.query(sql, {
-      type: sequelize.QueryTypes.SELECT,
+    const articles = await sequelizeAny.query(sql, {
+      type: QueryTypes.SELECT,
     });
 
     logger.info(`Found ${articles.length} articles without approval rows`);
@@ -47,7 +51,7 @@ router.get("/no-article-approved-rows", authenticateToken, async (req, res) => {
       count: articles.length,
       articles: articles,
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error(
       "Error in GET /analysis/llm02/no-article-approved-rows:",
       error
@@ -61,7 +65,7 @@ router.get("/no-article-approved-rows", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /analysis/llm02/service-login
-router.post("/service-login", authenticateToken, async (req, res) => {
+router.post("/service-login", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in POST /analysis/llm02/service-login`);
 
   try {
@@ -117,7 +121,7 @@ router.post("/service-login", authenticateToken, async (req, res) => {
       name: aiModel.name,
       entityWhoCategorizesId: entity.id,
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in POST /analysis/llm02/service-login:", error);
     res.status(500).json({
       result: false,
@@ -128,7 +132,7 @@ router.post("/service-login", authenticateToken, async (req, res) => {
 });
 
 // 🔹 POST /analysis/llm02/update-approved-status
-router.post("/update-approved-status", authenticateToken, async (req, res) => {
+router.post("/update-approved-status", authenticateToken, async (req: Request, res: Response) => {
   logger.info(`- in POST /analysis/llm02/update-approved-status`);
 
   try {
@@ -297,7 +301,7 @@ router.post("/update-approved-status", authenticateToken, async (req, res) => {
         // Skip llmName as we already added it
         if (key === "llmName") continue;
 
-        const record = {
+      const record: Record<string, any> = {
           articleId: parseInt(articleId),
           entityWhoCategorizesId: entityWhoCategorizesId,
           key: key,
@@ -356,7 +360,7 @@ router.post("/update-approved-status", authenticateToken, async (req, res) => {
         createdCount: createdRecords.length,
       },
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error(
       "Error in POST /analysis/llm02/update-approved-status:",
       error
@@ -369,4 +373,4 @@ router.post("/update-approved-status", authenticateToken, async (req, res) => {
   }
 });
 
-module.exports = router;
+export = router;

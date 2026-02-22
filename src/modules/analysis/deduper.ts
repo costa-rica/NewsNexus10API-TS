@@ -5,16 +5,27 @@ const {
   ArticleStateContract,
   State,
 } = require("newsnexus10db");
-const ExcelJS = require("exceljs");
-const path = require("path");
-const logger = require("../logger");
+import ExcelJS from 'exceljs';
+import path from 'path';
+import logger from '../logger';
+
+type ApprovedArticleDictionaryRow = {
+  headlineForPdfReport: string | null;
+  publicationNameForPdfReport: string | null;
+  publicationDateForPdfReport: string | Date | null;
+  textForPdfReport: string | null;
+  urlForPdfReport: string | null;
+  state: string | null;
+};
 
 /**
  * Creates a dictionary of article data from the ArticleApproveds table
  * with state information added from related tables
  * @returns {Object} Dictionary with articleId as keys and article data as values
  */
-async function makeArticleApprovedsTableDictionary() {
+async function makeArticleApprovedsTableDictionary(): Promise<
+  Record<string, ApprovedArticleDictionaryRow>
+> {
   try {
     // Get all ArticleApproveds with their related state information
     // Following path: ArticleApproved → Article → ArticleStateContract → State
@@ -37,7 +48,7 @@ async function makeArticleApprovedsTableDictionary() {
       ],
     });
 
-    const articleApprovedsTableDictionary = {};
+    const articleApprovedsTableDictionary: Record<string, ApprovedArticleDictionaryRow> = {};
 
     for (const articleApproved of articleApproveds) {
       const articleId = articleApproved.articleId;
@@ -68,7 +79,7 @@ async function makeArticleApprovedsTableDictionary() {
     }
 
     return articleApprovedsTableDictionary;
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in makeArticleApprovedsTableDictionary:", error);
     throw error;
   }
@@ -82,10 +93,10 @@ async function makeArticleApprovedsTableDictionary() {
  * @returns {string} Path to the created Excel file
  */
 async function createDeduperAnalysis(
-  reportArticleDictionary,
-  articleIdToRefNumberMap,
+  reportArticleDictionary: Record<string, any>,
+  articleIdToRefNumberMap: Record<string, string>,
   spacerRow = false
-) {
+): Promise<string> {
   try {
     if (
       !reportArticleDictionary ||
@@ -202,13 +213,13 @@ async function createDeduperAnalysis(
     logger.info("✅ Deduper analysis Excel file saved to:", outputFilePath);
 
     return outputFilePath;
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in createDeduperAnalysis:", error);
     throw error;
   }
 }
 
-module.exports = {
+export {
   makeArticleApprovedsTableDictionary,
   createDeduperAnalysis,
 };

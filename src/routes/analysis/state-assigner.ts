@@ -1,5 +1,7 @@
-var express = require("express");
-var router = express.Router();
+import express from 'express';
+import type { Request, Response } from 'express';
+
+const router = express.Router();
 const { authenticateToken } = require("../../modules/userAuthentication");
 const logger = require("../../modules/logger");
 const {
@@ -64,7 +66,7 @@ const { formatArticleDetails } = require("../../modules/articles");
  *   ]
  * }
  */
-router.post("/", authenticateToken, async (req, res) => {
+router.post("/", authenticateToken, async (req: Request, res: Response) => {
   logger.info("- in POST /analysis/state-assigner/");
 
   try {
@@ -142,7 +144,7 @@ router.post("/", authenticateToken, async (req, res) => {
             "NewsNexusSemanticScorer02 AI entity not found or has no EntityWhoCategorizedArticle"
           );
         }
-      } catch (scoreError) {
+      } catch (scoreError: any) {
         logger.error(
           "Error fetching semantic scores, returning articles without scores:",
           scoreError
@@ -201,7 +203,7 @@ router.post("/", authenticateToken, async (req, res) => {
             "NewsNexusClassifierLocationScorer01 AI entity not found or has no EntityWhoCategorizedArticle"
           );
         }
-      } catch (scoreError) {
+      } catch (scoreError: any) {
         logger.error(
           "Error fetching location classifier scores, returning articles without location scores:",
           scoreError
@@ -217,7 +219,7 @@ router.post("/", authenticateToken, async (req, res) => {
       count: articlesWithAllAiScores.length,
       articles: articlesWithAllAiScores,
     });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error in POST /analysis/state-assigner/:", error);
     res.status(500).json({
       result: false,
@@ -247,19 +249,20 @@ router.post("/", authenticateToken, async (req, res) => {
 router.post(
   "/human-verify/:articleId",
   authenticateToken,
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     logger.info("- in POST /analysis/state-assigner/human-verify/:articleId");
 
     try {
       const { articleId } = req.params;
+      const normalizedArticleId = Array.isArray(articleId) ? articleId[0] : articleId;
       const { action, stateId } = req.body || {};
 
       logger.info(
-        `articleId: ${articleId}, action: ${action}, stateId: ${stateId}`
+        `articleId: ${normalizedArticleId}, action: ${action}, stateId: ${stateId}`
       );
 
       // Validate articleId
-      if (!articleId || isNaN(parseInt(articleId))) {
+      if (!normalizedArticleId || isNaN(parseInt(normalizedArticleId, 10))) {
         return res.status(400).json({
           error: {
             code: "VALIDATION_ERROR",
@@ -282,7 +285,7 @@ router.post(
         });
       }
 
-      const parsedArticleId = parseInt(articleId);
+      const parsedArticleId = parseInt(normalizedArticleId, 10);
 
       // Check if ArticleStateContract02 row exists for this articleId and stateId
       const aiStateRow = await ArticleStateContract02.findOne({
@@ -392,7 +395,7 @@ router.post(
         stateHumanApprovedArray: articleDetails.stateHumanApprovedArray || [],
         stateAiApproved: articleDetails.stateAiApproved || null,
       });
-    } catch (error) {
+    } catch (error: any) {
       logger.error(
         "Error in POST /analysis/state-assigner/human-verify/:articleId:",
         error
@@ -410,4 +413,4 @@ router.post(
   }
 );
 
-module.exports = router;
+export = router;

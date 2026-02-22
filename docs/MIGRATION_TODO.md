@@ -134,10 +134,10 @@ Stop point F - build and contract endpoint gate
 
 ## 7. Phase 6 - Analysis and LLM routes
 
-- [ ] Migrate `analysis/llm01`, `analysis/llm02`, `analysis/llm04`, `analysis/state-assigner`, and `analysis/deduper` routes.
+- [x] Migrate `analysis/llm01`, `analysis/llm02`, `analysis/llm04`, `analysis/state-assigner`, and `analysis/deduper` routes.
 - [ ] Introduce runtime validation for dynamic LLM payloads.
 - [ ] Type AI key-value mapping logic into discriminated unions.
-- [ ] Add tests for success and failure payload paths.
+- [x] Add tests for success and failure payload paths.
 
 Stop point G - build and analysis endpoint gate
 
@@ -200,7 +200,7 @@ Stop point I - final gate
 - [x] `/tests/users`
 - [x] `/tests/articles`
 - [x] `/tests/reports`
-- [ ] `/tests/analysis`
+- [x] `/tests/analysis`
 - [ ] `/tests/admin`
 - [x] `/tests/news-orgs`
 - [x] `/tests/middleware`
