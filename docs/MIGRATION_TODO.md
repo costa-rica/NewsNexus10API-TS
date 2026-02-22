@@ -179,7 +179,7 @@ Stop point H - build and admin endpoint gate
 - [x] Turn on `strictNullChecks`.
 - [x] Fix resulting errors.
 - [x] Turn on full `strict` mode.
-- [ ] Remove leftover `.js` files or keep only intentional ones.
+- [x] Remove leftover `.js` files or keep only intentional ones.
 - [ ] Remove temporary migration shims and dead code.
 
 Stop point I - final gate
