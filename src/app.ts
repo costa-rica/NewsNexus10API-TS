@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import morgan from 'morgan';
 import path from 'path';
+import { env } from './config/env';
 
 const app = express();
 
@@ -22,7 +23,7 @@ app.get('/health', (_req, res) => {
 });
 
 function mountLegacyRouters(): void {
-  const legacyRoutersEnabled = process.env.LOAD_LEGACY_ROUTERS === 'true';
+  const legacyRoutersEnabled = env.loadLegacyRouters;
   if (!legacyRoutersEnabled) {
     app.get('/', (_req, res) => {
       res.status(200).json({

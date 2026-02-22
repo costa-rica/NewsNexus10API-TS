@@ -34,7 +34,7 @@ Stop point A - build and test gate
 - [x] `src/server.js` -> `src/server.ts`
 - [x] `src/app.js` -> `src/app.ts`
 - [x] Add Express request augmentation for `req.user` in a global type file.
-- [ ] Add centralized env loader with typed config.
+- [x] Add centralized env loader with typed config.
 - [x] Ensure router mounting works exactly as in JS app.
 
 Stop point B - build and endpoint gate
@@ -52,7 +52,7 @@ Stop point B - build and endpoint gate
 
 ## 3. Phase 2 - Foundational utilities and middleware
 
-- [ ] Migrate utility modules with low domain coupling.
+- [x] Migrate utility modules with low domain coupling.
 - [ ] Migrate middleware:
 - [x] `src/middleware/fileSecurity.js`
 - [x] `src/middleware/rateLimiting.js`

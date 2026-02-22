@@ -1,11 +1,7 @@
-import 'dotenv/config';
 import app from './app';
+import { env } from './config/env';
 
-const port = Number(process.env.PORT || 8001);
-
-if (Number.isNaN(port)) {
-  throw new Error(`Invalid PORT value: ${process.env.PORT}`);
-}
+const port = env.port;
 
 app.listen(port, '0.0.0.0', () => {
   // eslint-disable-next-line no-console
