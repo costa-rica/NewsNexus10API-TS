@@ -1,0 +1,215 @@
+# MIGRATION_TODO
+
+This checklist is organized into migration phases with stop points so we validate build health and API behavior continuously. The goal is to avoid large unverified rewrites and keep each phase shippable.
+
+## 1. Phase 0 - Project bootstrap and test harness
+
+- [ ] Initialize Node project files for the TS repo (`package.json`, `.env.example`, `.gitignore`).
+- [ ] Add TypeScript + Jest toolchain dependencies.
+- [ ] Add scripts in `package.json`.
+- [ ] Add `tsconfig.json` with incremental migration settings (`allowJs: true`, `strict: false` initially).
+- [ ] Add Jest config for TS + Node runtime.
+- [ ] Keep tests at root in `/tests`.
+- [ ] Add initial test folders:
+- [ ] `/tests/smoke`
+- [ ] `/tests/helpers`
+- [ ] Add first smoke test file for app boot.
+
+Stop point A - build and test gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: TypeScript compiles with no blocking errors.
+2. Run Jest test suite.
+- Command: `npm test`
+- Pass condition: smoke test(s) pass.
+3. Run endpoint smoke check.
+- Command: `npm run test:endpoints` (or equivalent script using supertest)
+- Pass condition: health/index endpoint returns expected status.
+
+## 2. Phase 1 - App shell migration
+
+- [ ] Migrate entry points first:
+- [ ] `src/server.js` -> `src/server.ts`
+- [ ] `src/app.js` -> `src/app.ts`
+- [ ] Add Express request augmentation for `req.user` in a global type file.
+- [ ] Add centralized env loader with typed config.
+- [ ] Ensure router mounting works exactly as in JS app.
+
+Stop point B - build and endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: compile success after app shell migration.
+2. Run endpoint tests.
+- Command: `npm run test:endpoints`
+- Pass condition: core routes mount and return non-500 responses on smoke calls.
+3. Run regression smoke test.
+- Command: `npm test`
+- Pass condition: all Phase 0 tests still pass.
+
+## 3. Phase 2 - Foundational utilities and middleware
+
+- [ ] Migrate utility modules with low domain coupling.
+- [ ] Migrate middleware:
+- [ ] `src/middleware/fileSecurity.js`
+- [ ] `src/middleware/rateLimiting.js`
+- [ ] `src/middleware/globalSecurity.js`
+- [ ] Add unit tests for sanitization, file path validation, and rate-limit middleware behavior.
+
+Stop point C - build and middleware endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: migrated middleware compiles.
+2. Run focused tests.
+- Command: `npm test -- --testPathPattern=tests/smoke|tests/middleware`
+- Pass condition: middleware tests pass.
+3. Run endpoint tests for routes using middleware.
+- Command: `npm run test:endpoints`
+- Pass condition: authenticated and unauthenticated behaviors still match expectations.
+
+## 4. Phase 3 - External adapters and news org modules
+
+- [ ] Migrate adapters for RSS/XML and remote API calls.
+- [ ] Add typed response normalizers for external services.
+- [ ] Migrate Google RSS request/build/store path end to end.
+- [ ] Add tests for parser behavior and error-path responses.
+
+Stop point D - build and integration endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: all adapter modules compile.
+2. Run adapter tests.
+- Command: `npm test -- --testPathPattern=tests/news-orgs|tests/smoke`
+- Pass condition: parser and request-shaping tests pass.
+3. Run endpoint tests for Google RSS routes.
+- Command: `npm run test:endpoints`
+- Pass condition: `/google-rss/make-request` and `/google-rss/add-to-database` test paths pass.
+
+## 5. Phase 4 - Auth, users, and shared route patterns
+
+- [ ] Migrate auth module and users routes.
+- [ ] Type JWT payload, auth middleware, and request body validators.
+- [ ] Add tests for register, login, reset-password, and auth failure cases.
+
+Stop point E - build and auth endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: auth and users modules compile.
+2. Run auth tests.
+- Command: `npm test -- --testPathPattern=tests/users|tests/smoke`
+- Pass condition: auth and users tests pass.
+3. Run endpoint tests.
+- Command: `npm run test:endpoints`
+- Pass condition: auth-protected routes reject/allow as expected.
+
+## 6. Phase 5 - SQL-heavy article/report domain
+
+- [ ] Migrate `src/modules/queriesSql.js` with explicit row interfaces.
+- [ ] Migrate `src/routes/articles.js` in slices.
+- [ ] Migrate `src/routes/reports.js` and report generators.
+- [ ] Add tests for response contract stability (`articles`, `reports`).
+
+Stop point F - build and contract endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: SQL-heavy modules compile.
+2. Run contract tests.
+- Command: `npm test -- --testPathPattern=tests/articles|tests/reports|tests/smoke`
+- Pass condition: JSON shape assertions pass for key endpoints.
+3. Run endpoint tests.
+- Command: `npm run test:endpoints`
+- Pass condition: target article/report endpoints return expected status and keys.
+
+## 7. Phase 6 - Analysis and LLM routes
+
+- [ ] Migrate `analysis/llm01`, `analysis/llm02`, `analysis/llm04`, `analysis/state-assigner`, and `analysis/deduper` routes.
+- [ ] Introduce runtime validation for dynamic LLM payloads.
+- [ ] Type AI key-value mapping logic into discriminated unions.
+- [ ] Add tests for success and failure payload paths.
+
+Stop point G - build and analysis endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: analysis modules compile without `any` leaks in new code.
+2. Run analysis tests.
+- Command: `npm test -- --testPathPattern=tests/analysis|tests/smoke`
+- Pass condition: LLM/state assigner/deduper tests pass.
+3. Run endpoint tests.
+- Command: `npm run test:endpoints`
+- Pass condition: analysis endpoints pass smoke and error-path checks.
+
+## 8. Phase 7 - Admin DB and generic table operations (last)
+
+- [ ] Migrate `src/routes/adminDb.js` and `src/modules/adminDb.js`.
+- [ ] Add typed table registry for safe `tableName` access.
+- [ ] Add CSV coercion and validation layer before bulk insert.
+- [ ] Add tests for backup, import, row CRUD, and table CRUD behaviors.
+
+Stop point H - build and admin endpoint gate
+
+1. Run build test.
+- Command: `npm run build`
+- Pass condition: admin modules compile.
+2. Run admin tests.
+- Command: `npm test -- --testPathPattern=tests/admin|tests/smoke`
+- Pass condition: backup/import/delete tests pass.
+3. Run endpoint tests.
+- Command: `npm run test:endpoints`
+- Pass condition: admin-db endpoint smoke + failure checks pass.
+
+## 9. Phase 8 - Strictness hardening and cleanup
+
+- [ ] Turn on `noImplicitAny`.
+- [ ] Fix resulting errors.
+- [ ] Turn on `strictNullChecks`.
+- [ ] Fix resulting errors.
+- [ ] Turn on full `strict` mode.
+- [ ] Remove leftover `.js` files or keep only intentional ones.
+- [ ] Remove temporary migration shims and dead code.
+
+Stop point I - final gate
+
+1. Run full build.
+- Command: `npm run build`
+- Pass condition: strict TS compile passes.
+2. Run full tests.
+- Command: `npm test`
+- Pass condition: all tests pass.
+3. Run endpoint regression.
+- Command: `npm run test:endpoints`
+- Pass condition: all endpoint smoke/contract checks pass.
+
+## 10. Testing directory plan
+
+- [ ] Keep root-level test directory as source of truth: `/tests`.
+- [ ] Add these folders over time:
+- [ ] `/tests/smoke`
+- [ ] `/tests/users`
+- [ ] `/tests/articles`
+- [ ] `/tests/reports`
+- [ ] `/tests/analysis`
+- [ ] `/tests/admin`
+- [ ] `/tests/news-orgs`
+- [ ] `/tests/middleware`
+- [ ] `/tests/helpers`
+
+## 11. Suggested minimum npm scripts
+
+- [ ] `build`: compile TypeScript.
+- [ ] `test`: run Jest suite.
+- [ ] `test:watch`: run Jest in watch mode.
+- [ ] `test:endpoints`: run endpoint smoke/contract tests under `/tests`.
+- [ ] `dev`: start app in TS dev mode.
+
+## 12. Working agreement for each PR/step
+
+1. Keep changes scoped to one phase or one sub-phase.
+2. Convert code and tests together.
+3. Do not move to next phase until the current stop point passes.
+4. Record any temporary type escape (`unknown`, `as`, `@ts-expect-error`) in PR notes and schedule cleanup before Phase 8.
