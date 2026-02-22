@@ -36,3 +36,24 @@ Testing currently uses Jest, with Supertest for endpoint smoke checks.
 - all tests are stored under root `/tests`
 - helper utilities are under `/tests/helpers`
 - migration adds new domain tests incrementally (users, articles, reports, analysis, admin)
+
+## Migration Complete
+
+The TypeScript migration is complete for the API source under `/src`.
+
+1. current status
+- all `src` runtime code is now TypeScript (`.ts`)
+- strict TypeScript mode is enabled in `tsconfig.json`
+- temporary migration compiler shims were removed (`allowJs`, `checkJs`)
+- migration documentation is in `docs/migration-to-ts/`
+- migration checklist is complete in `docs/migration-to-ts/MIGRATION_TODO.md`
+- migration analysis is in `docs/migration-to-ts/REFACTOR_TO_TS_ANALYSIS.md`
+
+2. validation gates used
+- build: `npm run build`
+- full tests: `npm test`
+- endpoint smoke tests: `npm run test:endpoints`
+
+3. current test baseline
+- `15` passing test suites
+- `64` passing tests
