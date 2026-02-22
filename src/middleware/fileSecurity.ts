@@ -18,6 +18,10 @@ import fs from "fs";
 import path from "path";
 import logger from "../modules/logger";
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 type FileSecurityOptions = {
   allowedExtensions?: string[];
   maxFilenameLength?: number;
@@ -162,7 +166,7 @@ export function safeFileExists(
       error: null,
     };
   } catch (error) {
-    logger.error("[FILE SECURITY] Error checking file:", error.message);
+    logger.error("[FILE SECURITY] Error checking file:", getErrorMessage(error));
     return {
       valid: false,
       path: safePath,
@@ -240,7 +244,7 @@ export function safeDirExists(baseDirectory: string, dirName: string) {
       error: null,
     };
   } catch (error) {
-    logger.error("[FILE SECURITY] Error checking directory:", error.message);
+    logger.error("[FILE SECURITY] Error checking directory:", getErrorMessage(error));
     return {
       valid: false,
       path: resolvedPath,

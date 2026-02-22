@@ -122,6 +122,10 @@ const upload = multer({
 }); // Temporary storage for file uploads
 const logger = require("../modules/logger");
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 router.get(
   "/table/:tableName",
   authenticateToken,
@@ -150,7 +154,7 @@ router.get(
       res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }
@@ -177,7 +181,7 @@ router.get(
       res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }
@@ -209,7 +213,7 @@ router.get("/backup-database-list", authenticateToken, async (_req: Request, res
     res.status(500).json({
       result: false,
       message: "Internal server error",
-      error: error.message,
+      error: getErrorMessage(error),
     });
   }
 });
@@ -256,7 +260,7 @@ router.get("/send-db-backup/:filename", authenticateToken, async (req: Request, 
     res.status(500).json({
       result: false,
       message: "Internal server error",
-      error: error.message,
+      error: getErrorMessage(error),
     });
   }
 });
@@ -292,7 +296,7 @@ router.get("/db-row-counts-by-table", authenticateToken, async (_req: Request, r
     res.status(500).json({
       result: false,
       message: "Internal server error",
-      error: error.message,
+      error: getErrorMessage(error),
     });
   }
 });
@@ -387,7 +391,7 @@ router.post(
       res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }
@@ -431,7 +435,7 @@ router.delete(
       res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }
@@ -482,7 +486,7 @@ router.delete("/the-entire-database", authenticateToken, async (_req: Request, r
     res.status(500).json({
       result: false,
       message: "Internal server error.",
-      error: error.message,
+      error: getErrorMessage(error),
     });
   }
 });
@@ -516,7 +520,7 @@ router.delete("/table/:tableName", authenticateToken, async (req: Request, res: 
     res.status(500).json({
       result: false,
       message: "Internal server error",
-      error: error.message,
+      error: getErrorMessage(error),
     });
   }
 });
@@ -554,7 +558,7 @@ router.delete(
       res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }
@@ -617,7 +621,7 @@ router.put(
       return res.status(500).json({
         result: false,
         message: "Internal server error",
-        error: error.message,
+        error: getErrorMessage(error),
       });
     }
   }

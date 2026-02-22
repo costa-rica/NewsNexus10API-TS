@@ -600,7 +600,7 @@ router.get("/recreate/:reportId", authenticateToken, async (req: Request, res: R
     await reportNew.save();
 
     // res.json({ message: "CSV created", zipFilename });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       error: `Error creating report: ${error.message}`,
     });

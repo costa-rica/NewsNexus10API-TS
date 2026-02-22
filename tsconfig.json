@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "allowJs": true,
     "checkJs": false,
-    "strict": false,
+    "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
     "resolveJsonModule": true,
